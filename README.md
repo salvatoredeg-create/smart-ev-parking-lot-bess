@@ -70,8 +70,8 @@ Ogni veicolo richiede **15 kWh** di ricarica durante una sosta lavorativa di **9
 
 Il repository include un **simulatore 3D interattivo** (`index.html`, basato su Three.js offline) che esegue nel browser le stesse equazioni discrete a $T_s = 1\,\text{s}$ del modello Simulink, permettendo di esplorare dal vivo tutti e 5 gli scenari (movimento del sole e ombre dinamiche, arrivo/sosta/uscita dei 4 veicoli, flussi energetici PV/BESS/Rete, blocco al 20% e surplus pomeridiano).
 
-- **Uso in locale:** apri direttamente `index.html` con un doppio clic nel browser (100% offline).
-- **Demo web (GitHub Pages):** attivando *Settings → Pages → Branch `main` / `(root)`*, il simulatore è accessibile online all'indirizzo `https://salvatoredeg-create.github.io/smart-ev-parking-lot-bess/`.
+- **Demo online:** [**Apri il Digital Twin 3D nel browser**](https://salvatoredeg-create.github.io/smart-ev-parking-lot-bess/)
+- **Uso in locale (offline):** scarica il repository e apri direttamente `index.html` con un doppio clic nel browser.
 
 ---
 
