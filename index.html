@@ -843,8 +843,9 @@
     </div>
   </div>
 
-  <!-- Local Offline Three.js UMD -->
+  <!-- Local Offline Three.js UMD + GLTFLoader for Blender GLB assets -->
   <script src="js/three.min.js"></script>
+  <script src="js/GLTFLoader.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1655,6 +1656,59 @@
         lbl.sprite.position.set(bx, FLOOR_Y + 2.38, -0.45);
         scene.add(lbl.sprite);
         stallLabels.push(lbl);
+      }
+
+      // Upgrade all 4 EV cars with the smooth Blender 5.3.1 Subsurf GLB model (with automatic fallback on file://)
+      if (typeof THREE.GLTFLoader === "function") {
+        const gltfLoader = new THREE.GLTFLoader();
+        gltfLoader.load(
+          "assets/ev_car.glb",
+          (gltf) => {
+            for (let i = 0; i < 4; i++) {
+              const oldCar = cars3D[i];
+              const g = new THREE.Group();
+              const model = gltf.scene.clone(true);
+              const wheels = [];
+              model.traverse((node) => {
+                if (node.name && node.name.startsWith("Wheel_") && node.children.length > 0) {
+                  wheels.push(node);
+                }
+                if (node.isMesh) {
+                  node.castShadow = true;
+                  node.receiveShadow = true;
+                  if (node.material && node.material.name === "CarPaint") {
+                    const m = node.material.clone();
+                    m.color.setHex(CAR_PAINTS[i]);
+                    m.roughness = 0.22;
+                    m.metalness = 0.36;
+                    m.envMapIntensity = 0.9;
+                    node.material = m;
+                  }
+                }
+              });
+              g.add(model);
+
+              // Preserve charging ground halo ring
+              const glowMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+              const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.62, 36), glowMat);
+              glowRing.rotation.x = -Math.PI / 2;
+              glowRing.position.y = 0.025;
+              g.add(glowRing);
+
+              g.userData = { wheels, glowMat };
+              g.position.copy(oldCar.position);
+              g.rotation.copy(oldCar.rotation);
+              g.visible = oldCar.visible;
+
+              scene.remove(oldCar);
+              scene.add(g);
+              cars3D[i] = g;
+            }
+            cachedLabelMin = -1;
+          },
+          undefined,
+          () => { /* Keep procedural cars gracefully on file:// without CORS */ }
+        );
       }
 
       /* --- 2E. INDUSTRIAL BESS 50 kWh LFP CONTAINER & GRID SUBSTATION --- */
