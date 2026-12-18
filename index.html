@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Smart EV Parking Lot 3D — Digital Twin Fotorealistico · Salvatore De Gregorio</title>
+  <meta name="description" content="Simulatore 3D architettonico interattivo del Parcheggio Smart EV con pensilina fotovoltaica 10 kWp, batteria BESS LFP 50 kWh e 4 colonnine Stateflow — Università degli Studi di Salerno.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%23059669'/%3E%3Cpath d='M13.5 3.5L6.5 13h5l-1 7.5 7-9.5h-5l1-7.5Z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html, body { background: #ffffff !important; color: #0f172a; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --emerald: #059669;
+      --emerald-bright: #10b981;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+
+      --sky: #0284c7;
+      --sky-border: #bae6fd;
+
+      --red: #dc2626;
+      --red-border: #fecaca;
+
+      --font-display: "Instrument Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      --container: 1260px;
+      --radius-lg: 20px;
+      --shadow-glass: 0 12px 34px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: clip; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; }
+    img { max-width: 100%; display: block; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .reveal {
+      opacity: 1;
+      animation: revealUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.05s) both;
+    }
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== FULL-BLEED 3D HERO STAGE ==================== */
+    .hero-3d {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 700px;
+      max-height: 1000px;
+      background: #e8f1fa;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #canvas-3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+    #canvas-3d:active { cursor: grabbing; }
+
+    /* Floating Glass Topbar */
+    .topbar {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      z-index: 40;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+    }
+    .topbar-pill {
+      pointer-events: auto;
+      width: 100%;
+      max-width: var(--container);
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow-glass);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-self: start;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      white-space: nowrap;
+      padding-left: 4px;
+    }
+    .brand-tag { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+
+    .nav { display: flex; align-items: center; gap: 4px; justify-self: center; }
+    .nav-link {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      transition: 0.2s ease;
+    }
+    .nav-link:hover { background: rgba(15, 23, 42, 0.06); color: var(--ink); }
+
+    .topbar-right { justify-self: end; display: inline-flex; align-items: center; gap: 8px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 35px;
+      padding: 0 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .btn-dark { background: var(--ink); color: #ffffff; }
+    .btn-dark:hover { background: #1e293b; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16); }
+    .btn-emerald { background: var(--emerald); color: #ffffff; }
+    .btn-emerald:hover { background: #047857; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(5, 150, 105, 0.24); }
+    .btn-outline { background: rgba(255, 255, 255, 0.92); color: var(--ink); border-color: var(--border-strong); }
+    .btn-outline:hover { background: #ffffff; border-color: #94a3b8; }
+
+    /* Top-Left Editorial Title (cleanly in upper sky band!) */
+    .hud-top-left {
+      position: absolute;
+      top: 74px;
+      left: max(18px, calc((100% - var(--container)) / 2));
+      z-index: 25;
+      pointer-events: none;
+      max-width: 460px;
+    }
+    .hud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      font-size: 11px;
+      font-weight: 600;
+      color: #047857;
+      margin-bottom: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald-bright); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
+    .hud-title {
+      font-family: var(--font-display);
+      font-size: clamp(23px, 2.55vw, 34px);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      color: var(--ink);
+      text-shadow: 0 2px 16px rgba(255, 255, 255, 0.95);
+    }
+    .hud-title span { color: #475569; font-weight: 500; }
+    .hud-sub {
+      margin-top: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      display: inline-block;
+    }
+
+    /* Top-Right Compact Camera & Telemetry HUD */
+    .hud-top-right {
+      position: absolute;
+      top: 74px;
+      right: max(18px, calc((100% - var(--container)) / 2));
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .cam-pills {
+      pointer-events: auto;
+      display: inline-flex;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow-glass);
+    }
+    .cam-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .cam-btn:hover { color: var(--ink); background: rgba(15, 23, 42, 0.05); }
+    .cam-btn.active { background: var(--ink); color: #ffffff; }
+
+    .live-hud-strip {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: var(--shadow-glass);
+    }
+    .mini-stat {
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid var(--border);
+      min-width: 74px;
+    }
+    .mini-stat span { display: block; font-size: 10px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .mini-stat strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .mini-stat strong.is-green { color: var(--emerald); }
+    .mini-stat strong.is-amber { color: var(--amber); }
+    .mini-stat strong.is-red { color: var(--red); }
+    .mini-stat strong.is-sky { color: var(--sky); }
+
+    .orbit-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(8px);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    /* Bottom Floating Glass Control Dock */
+    .dock-wrap {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      right: 18px;
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: var(--container);
+      border-radius: 20px;
+      padding: 13px 16px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 18px 46px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dock-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .scen-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .scen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .scen-btn:hover { border-color: #94a3b8; color: var(--ink); }
+    .scen-btn.active { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .scen-btn.is-warn.active { background: #b45309; border-color: #b45309; color: #ffffff; }
+    .scen-code { font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--bg-muted); color: var(--ink); }
+    .scen-btn.active .scen-code { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+
+    .dock-play { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .clock-pill {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 3px 11px;
+      min-width: 80px;
+      text-align: center;
+    }
+    .speed-group { display: inline-flex; background: var(--bg-muted); border-radius: 999px; padding: 3px; gap: 2px; }
+    .speed-btn { height: 27px; padding: 0 9px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .speed-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+    .dock-slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-edge { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .time-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e2e8f0 0%, #fde68a 50%, #e2e8f0 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    .time-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--ink); border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.3); cursor: pointer;
+    }
+    .time-slider::-moz-range-thumb {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--ink); border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.3); cursor: pointer;
+    }
+
+    .moments-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .moments-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+    .moment-chip {
+      height: 27px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.92);
+      color: var(--ink-2); font-size: 11.5px; font-weight: 500; cursor: pointer; transition: 0.18s ease;
+    }
+    .moment-chip:hover { border-color: var(--emerald-bright); background: var(--emerald-bg); color: #065f46; }
+    .moment-chip.active { border-color: var(--emerald); background: var(--emerald); color: #ffffff; }
+
+    /* ==================== BELOW-THE-FOLD SECTIONS ==================== */
+    .section { max-width: var(--container); margin: 0 auto; padding: 56px 24px; }
+    .section + .section { border-top: 1px solid var(--border); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px;
+      background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: #047857;
+      font-size: 11.5px; font-weight: 600; margin-bottom: 10px;
+    }
+    .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .section-title { font-family: var(--font-display); font-size: clamp(24px, 3vw, 36px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; color: var(--ink); }
+    .section-title span { color: var(--muted); font-weight: 500; }
+    .section-desc { max-width: 520px; font-size: 14.5px; color: var(--muted); }
+
+    .card { background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-sm); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .card-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink); }
+    .card-sub { font-size: 12px; color: var(--muted); }
+
+    .live-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .bays-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .bay-card { border-radius: 13px; border: 1px solid var(--border); background: var(--bg-soft); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .bay-card[data-state="2"] { border-color: var(--emerald-border); background: #f3fdf8; }
+    .bay-card[data-state="1"] { border-color: var(--amber-border); background: #fffdf5; }
+    .bay-card[data-state="3"] { border-color: var(--sky-border); background: #f5fbff; }
+    .bay-card[data-state="4"] { border-color: var(--red-border); background: #fff5f5; }
+    .bay-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .bay-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .st-0 { background: #e2e8f0; color: #475569; }
+    .st-1 { background: #fef3c7; color: #b45309; }
+    .st-2 { background: #d1fae5; color: #047857; }
+    .st-3 { background: #e0f2fe; color: #0369a1; }
+    .st-4 { background: #fee2e2; color: #b91c1c; }
+    .bay-nums { display: flex; align-items: baseline; justify-content: space-between; }
+    .bay-kw { font-size: 21px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+    .bay-kwh { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    .track { height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.15s linear; }
+    .bay-note { font-size: 11.5px; color: var(--muted); min-height: 17px; }
+    .bay-note.is-mem { color: var(--red); font-weight: 600; }
+
+    .bess-panel { border-radius: 13px; border: 1px solid var(--border); background: var(--bg-soft); padding: 15px; margin-bottom: 12px; }
+    .bess-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .bess-pct { font-family: var(--font-display); font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+    .soc-bar { position: relative; height: 16px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-bottom: 7px; }
+    .soc-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #059669, #34d399); transition: width 0.15s linear; }
+    .soc-fill.is-low { background: linear-gradient(90deg, #dc2626, #f59e0b); }
+    .soc-marker { position: absolute; top: 0; bottom: 0; left: 20%; width: 2.5px; background: var(--red); }
+    .soc-foot { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+    .soc-foot .warn { color: var(--red); font-weight: 600; }
+    .meters-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .meter-box { border-radius: 12px; border: 1px solid var(--border); background: var(--bg-soft); padding: 11px 13px; }
+    .meter-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+    .meter-val { font-size: 18px; font-weight: 700; letter-spacing: -0.025em; margin-bottom: 6px; }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .kpi-box { border-radius: 14px; border: 1px solid var(--border); background: #ffffff; padding: 15px 14px; box-shadow: var(--shadow-sm); }
+    .kpi-lbl { font-size: 11.5px; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
+    .kpi-val { font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+    .kpi-val.green { color: var(--emerald); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    .tab-group { display: inline-flex; background: var(--bg-muted); border-radius: 10px; padding: 4px; gap: 4px; }
+    .tab-btn { height: 36px; padding: 0 14px; border-radius: 7px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08); }
+    .chart-frame { border-radius: 14px; border: 1px solid var(--border); background: #ffffff; padding: 12px; cursor: zoom-in; transition: 0.2s ease; }
+    .chart-frame:hover { border-color: var(--emerald-bright); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07); }
+    .chart-frame img { width: 100%; max-height: 460px; object-fit: contain; margin: 0 auto; }
+    .chart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+
+    .compare-grid { display: grid; grid-template-columns: 0.92fr 1.28fr; gap: 22px; align-items: stretch; margin-bottom: 24px; }
+    .delta-list { display: grid; gap: 12px; }
+    .delta-card { border-radius: 15px; border: 1px solid var(--border); background: var(--bg-soft); padding: 17px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .delta-card h4 { font-size: 14.5px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+    .delta-card p { font-size: 12.5px; color: var(--muted); }
+    .delta-num { text-align: right; flex-shrink: 0; }
+    .delta-num strong { display: block; font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; color: var(--emerald); }
+    .delta-num span { font-size: 11.5px; color: var(--muted); }
+    .compare-chart-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .day2-box { border-radius: 11px; border: 1px solid var(--amber-border); background: var(--amber-bg); padding: 11px 14px; font-size: 12.5px; color: #78350f; }
+
+    .table-wrap { overflow-x: auto; border-radius: 15px; border: 1px solid var(--border); background: #ffffff; box-shadow: var(--shadow-sm); }
+    .kpi-table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 13.5px; }
+    .kpi-table th, .kpi-table td { padding: 13px 15px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .kpi-table th { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--bg-soft); }
+    .kpi-table tr:last-child td { border-bottom: 0; }
+    .td-green { color: var(--emerald); font-weight: 600; }
+    .td-amber { color: var(--amber); font-weight: 600; }
+
+    .arch-grid, .roadmap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .arch-grid { margin-bottom: 24px; }
+    .arch-card { border-radius: var(--radius-lg); border: 1px solid var(--border); background: #ffffff; overflow: hidden; cursor: zoom-in; box-shadow: var(--shadow-sm); transition: 0.2s ease; }
+    .arch-card:hover { border-color: var(--emerald-bright); transform: translateY(-2px); }
+    .arch-thumb { background: var(--bg-soft); padding: 14px; aspect-ratio: 16 / 9; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--border); }
+    .arch-thumb img { max-height: 100%; max-width: 100%; object-fit: contain; }
+    .arch-meta { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .arch-meta h4 { font-size: 15px; font-weight: 600; color: var(--ink); }
+    .arch-meta p { font-size: 12.5px; color: var(--muted); }
+
+    .road-card { border-radius: 16px; border: 1px solid var(--border); background: var(--bg-soft); padding: 20px; }
+    .road-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--emerald-bg); border: 1px solid var(--emerald-border); color: var(--emerald); font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .road-card h4 { font-size: 15.5px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .road-card p { font-size: 13.5px; color: var(--muted); }
+
+    .footer { max-width: var(--container); margin: 0 auto; padding: 28px 24px 44px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+    .footer strong { color: var(--ink); font-weight: 600; }
+
+    .lightbox { position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 22px; }
+    .lightbox.open { display: flex; }
+    .lightbox-inner { max-width: 1180px; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .lightbox-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; color: #ffffff; }
+    .lightbox-box { background: #ffffff; border-radius: 14px; padding: 14px; }
+    .lightbox-box img { width: 100%; max-height: 78vh; object-fit: contain; margin: 0 auto; }
+
+    @media (max-width: 1080px) {
+      .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+      .live-grid, .compare-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 880px) {
+      .topbar-pill { grid-template-columns: 1fr auto; padding: 6px 10px; }
+      .brand-tag { display: none; }
+      .nav { display: none; }
+      .hud-top-right { display: none; }
+      .hud-top-left { max-width: calc(100% - 36px); top: 68px; }
+      .hero-3d { min-height: 640px; }
+      .arch-grid, .roadmap-grid { grid-template-columns: 1fr; }
+      .section { padding: 44px 16px; }
+    }
+    @media (max-width: 600px) {
+      .bays-grid, .meters-grid { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .dock { padding: 11px 12px; }
+      .speed-group { display: none; }
+      .moments-row { display: none; }
+      .delta-card { flex-direction: column; align-items: flex-start; }
+      .delta-num { text-align: left; }
+    }
+  </style>
+</head>
+<body style="background:#ffffff;color:#0f172a">
+
+  <!-- ==================== FULL-VIEWPORT PHOTOREALISTIC 3D HERO ==================== -->
+  <section class="hero-3d" id="top">
+    <canvas id="canvas-3d" aria-label="Digital Twin 3D fotorealistico del Parcheggio Smart EV"></canvas>
+
+    <!-- Floating Glass Navigation -->
+    <header class="topbar reveal" style="--d:0.04s">
+      <div class="topbar-pill">
+        <a href="#top" class="brand">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+            <path d="M15.4 5.5L8.6 15h4.8l-1 7.5 6.8-9.5h-4.8l1-7.5Z" fill="#059669"/>
+          </svg>
+          <span>SmartEV 3D <span class="brand-tag">· UniSA DISA-MIS</span></span>
+        </a>
+
+        <nav class="nav" aria-label="Navigazione principale">
+          <a href="#dettaglio-live" class="nav-link">Telemetria</a>
+          <a href="#grafici-matlab" class="nav-link">Grafici MATLAB</a>
+          <a href="#confronto" class="nav-link">Confronto BESS</a>
+          <a href="#roadmap" class="nav-link">Architettura</a>
+        </nav>
+
+        <div class="topbar-right">
+          <button type="button" class="btn btn-dark" id="quick-play-top">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Avvia
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top-Left Editorial Title (Positioned cleanly in sky above canopy) -->
+    <div class="hud-top-left reveal" style="--d:0.12s">
+      <div class="hud-badge">
+        <span class="hud-dot" aria-hidden="true"></span>
+        <span>Digital Twin 3D · Simulink T<sub>s</sub> = 1 s · 24 ore</span>
+      </div>
+      <h1 class="hud-title">Parcheggio Smart EV <span>fotovoltaico e BESS.</span></h1>
+      <div class="hud-sub" id="hud-scen-subtitle">Scenario 1 — Nominale Soleggiato (10 kWp · 100% autosufficienza)</div>
+    </div>
+
+    <!-- Top-Right Compact Camera & Live Telemetry Bar -->
+    <div class="hud-top-right reveal" style="--d:0.18s">
+      <div class="cam-pills" role="group" aria-label="Viste telecamera 3D">
+        <button type="button" class="cam-btn active" data-cam="overview">Panoramica</button>
+        <button type="button" class="cam-btn" data-cam="cars">Colonnine</button>
+        <button type="button" class="cam-btn" data-cam="bess">BESS &amp; Rete</button>
+        <button type="button" class="cam-btn" data-cam="top">Dall'Alto</button>
+      </div>
+
+      <div class="live-hud-strip tabular">
+        <div class="mini-stat"><span>Sole PV</span><strong id="hud-pv">7,07 kW</strong></div>
+        <div class="mini-stat"><span>Carico EV</span><strong id="hud-load">14,80 kW</strong></div>
+        <div class="mini-stat"><span>BESS SoC</span><strong id="hud-soc" class="is-green">80,3%</strong></div>
+        <div class="mini-stat"><span>Rete 22 kW</span><strong id="hud-grid" class="is-green">0,00 kW</strong></div>
+        <div class="mini-stat"><span>Surplus PV</span><strong id="hud-surplus">0,00 kW</strong></div>
+      </div>
+
+      <div class="orbit-hint">Trascina per ruotare in 3D · Rotella per zoom</div>
+    </div>
+
+    <!-- Bottom Floating Glass Control Dock -->
+    <div class="dock-wrap reveal" style="--d:0.24s">
+      <div class="dock">
+        <div class="dock-top">
+          <div class="scen-group" role="tablist" aria-label="Scenari di simulazione">
+            <button type="button" class="scen-btn active" data-scen="1" role="tab" aria-selected="true"><span class="scen-code">S1</span> Nominale</button>
+            <button type="button" class="scen-btn" data-scen="2" role="tab" aria-selected="false"><span class="scen-code">S2</span> Guasto C1</button>
+            <button type="button" class="scen-btn" data-scen="3" role="tab" aria-selected="false"><span class="scen-code">S3</span> Blackout</button>
+            <button type="button" class="scen-btn" data-scen="4" role="tab" aria-selected="false"><span class="scen-code">S4</span> Simultanei</button>
+            <button type="button" class="scen-btn is-warn" data-scen="5" role="tab" aria-selected="false"><span class="scen-code">S5</span> Nuvoloso</button>
+          </div>
+
+          <div class="dock-play">
+            <div class="clock-pill tabular" id="live-clock" aria-live="polite">09:30</div>
+            <button type="button" class="btn btn-emerald" id="play-btn">
+              <svg id="play-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span id="play-label">Riproduci</span>
+            </button>
+            <button type="button" class="btn btn-outline" id="restart-btn" title="Riparti dalle 07:40 per vedere gli arrivi">↺ 07:40</button>
+            <div class="speed-group" aria-label="Velocità">
+              <button type="button" class="speed-btn" data-speed="1">1×</button>
+              <button type="button" class="speed-btn active" data-speed="3">3×</button>
+              <button type="button" class="speed-btn" data-speed="6">6×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-slider-row">
+          <span class="slider-edge tabular">06:00 Alba</span>
+          <input type="range" class="time-slider" id="time-slider" min="360" max="1200" step="1" value="570" aria-label="Orario simulazione (06:00 - 20:00)">
+          <span class="slider-edge tabular">20:00 Tramonto</span>
+        </div>
+
+        <div class="moments-row" id="moments-bar"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 1: TELEMETRIA LIVE ==================== -->
+  <section class="section" id="dettaglio-live">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Telemetria Minuto per Minuto · Sincronizzata con il Modello 3D</div>
+        <h2 class="section-title" id="scen-title">Scenario 1 — <span>Nominale Soleggiato (10 kWp)</span></h2>
+      </div>
+      <p class="section-desc" id="scen-desc">Arrivi scaglionati (08:00–09:30), sosta di 9 ore, coda FIFO max 2 auto simultanee (14,8 kW) e autosufficienza 100%.</p>
+    </div>
+
+    <div class="live-grid">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Stato Stateflow — 4 Colonnine Modo 3 (7,4 kW)</div>
+            <div class="card-sub">Potenza istantanea, energia erogata (target 15 kWh) e codice stato 0–4</div>
+          </div>
+          <span class="card-sub tabular" id="active-count">2 / 2 slot attivi</span>
+        </div>
+        <div class="bays-grid" id="bays-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Bilancio Istantaneo Microgrid &amp; Batteria BESS</div>
+            <div class="card-sub">Priorità: Solare PV → Batteria LFP (SoC &gt; 20%) → Rete Pubblica</div>
+          </div>
+        </div>
+        <div class="bess-panel">
+          <div class="bess-top">
+            <div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:3px;">Stato di Carica Batteria (SoC)</div>
+              <div class="bess-pct tabular" id="soc-val">80,3%</div>
+            </div>
+            <span class="pill st-1" id="bess-mode">Scarica a supporto EV</span>
+          </div>
+          <div class="soc-bar">
+            <div class="soc-fill" id="soc-fill" style="width:80.3%"></div>
+            <div class="soc-marker" title="Riserva minima 20%"></div>
+          </div>
+          <div class="soc-foot tabular">
+            <span>0%</span>
+            <span class="warn">▲ Limite sicurezza 20% (10 kWh)</span>
+            <span id="bess-kwh-now">40,1 / 50,0 kWh</span>
+          </div>
+        </div>
+        <div class="meters-grid">
+          <div class="meter-box">
+            <div class="meter-lbl"><span>Pensilina PV</span><span class="tabular" id="pv-peak-tag">10 kWp</span></div>
+            <div class="meter-val tabular" id="p-pv">7,07 kW</div>
+            <div class="track"><div class="fill" id="bar-pv" style="width:70%;background:#f59e0b"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-lbl"><span>Carico EV</span><span class="tabular">max 22 kW</span></div>
+            <div class="meter-val tabular" id="p-load">14,80 kW</div>
+            <div class="track"><div class="fill" id="bar-load" style="width:67%;background:#0284c7"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-lbl"><span>Batteria BESS</span><span class="tabular" id="batt-dir-tag">scarica</span></div>
+            <div class="meter-val tabular" id="p-batt">-7,73 kW</div>
+            <div class="track"><div class="fill" id="bar-batt" style="width:52%;background:#7c3aed"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-lbl"><span>Rete Pubblica</span><span class="tabular" id="grid-status-tag">standby</span></div>
+            <div class="meter-val tabular" id="p-grid">0,00 kW</div>
+            <div class="track"><div class="fill" id="bar-grid" style="width:0%;background:#d97706"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-box"><div class="kpi-lbl">Prelievo da Rete</div><div class="kpi-val tabular green" id="kpi-grid">0,00 kWh</div><div class="kpi-sub" id="kpi-grid-sub">vs 25,54 kWh senza BESS</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">Autosufficienza</div><div class="kpi-val tabular green" id="kpi-auto">100,0%</div><div class="kpi-sub" id="kpi-auto-sub">vs 57,4% senza BESS</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">SoC Minimo BESS</div><div class="kpi-val tabular" id="kpi-soc">48,92%</div><div class="kpi-sub" id="kpi-soc-sub">ore 12:03 · fine 100%</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">Attesa Media FIFO</div><div class="kpi-val tabular" id="kpi-wait">30,8 min</div><div class="kpi-sub" id="kpi-wait-sub">60,01 kWh erogati</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">Costo Rete (0,25 €/kWh)</div><div class="kpi-val tabular green" id="kpi-cost">0,00 €</div><div class="kpi-sub" id="kpi-cost-sub">vs 6,39 € senza BESS</div></div>
+      <div class="kpi-box"><div class="kpi-lbl">CO₂ Evitata (ISPRA)</div><div class="kpi-val tabular green" id="kpi-co2">15,36 kg/g</div><div class="kpi-sub" id="kpi-co2-sub">0,256 kg CO₂/kWh</div></div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 2: GRAFICI MATLAB ==================== -->
+  <section class="section" id="grafici-matlab">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Output Ufficiali MATLAB R2026b</div>
+        <h2 class="section-title">Grafici reali dello <span id="matlab-scen-label">Scenario 1</span></h2>
+      </div>
+      <div class="tab-group" role="tablist">
+        <button type="button" class="tab-btn active" data-chart="stati" role="tab" aria-selected="true">Stati Colonnine &amp; Energia (06–20)</button>
+        <button type="button" class="tab-btn" data-chart="potenze" role="tab" aria-selected="false">Bilancio Potenze &amp; SoC BESS</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chart-frame" id="matlab-chart-frame" role="button" tabindex="0">
+        <img id="matlab-chart-img" src="figures/fig_scen1_stati.png" alt="Grafico MATLAB stati ed energia Scenario 1">
+      </div>
+      <div class="chart-foot">
+        <span id="matlab-chart-caption">Scenario 1 — Evoluzione discreta degli stati Stateflow (0–4) e curve di energia verso il target di 15 kWh.</span>
+        <button type="button" class="btn btn-outline" id="zoom-chart-btn">Ingrandisci a schermo intero</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 3: CONFRONTO CON VS SENZA BESS ==================== -->
+  <section class="section" id="confronto">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Analisi Comparativa KPI</div>
+        <h2 class="section-title">Impatto della batteria <span>Con vs Senza BESS</span></h2>
+      </div>
+      <p class="section-desc">Confronto diretto tra solo fotovoltaico (E<sub>batt</sub> = 0) e architettura con accumulo LFP da 50 kWh.</p>
+    </div>
+
+    <div class="compare-grid">
+      <div class="delta-list">
+        <div class="delta-card"><div><h4>Taglio del Prelievo da Rete</h4><p>S1: da 25,54 a 0,00 kWh · S5 nuvoloso: da 49,30 a 9,30 kWh</p></div><div class="delta-num tabular"><strong>-100% / -81,1%</strong><span>S1 sole / S5 nuvoloso</span></div></div>
+        <div class="delta-card"><div><h4>Risparmio Giornaliero in Bolletta</h4><p>Tariffa 0,25 €/kWh: 0,00 € vs 6,39 € (S1) · 2,33 € vs 12,33 € (S5)</p></div><div class="delta-num tabular"><strong>-6,39 / -10,00 €</strong><span>risparmio al giorno</span></div></div>
+        <div class="delta-card"><div><h4>Autosufficienza Energetica</h4><p>S1–S4 coperti al 100% · S5 sale dal 17,9% all'84,5%</p></div><div class="delta-num tabular"><strong>100% / 84,5%</strong><span>quota rinnovabile locale</span></div></div>
+        <div class="delta-card"><div><h4>Beneficio Ambientale (CO₂ Evitata)</h4><p>Fattore ISPRA 0,256 kg/kWh: S1 15,36 vs 8,83 kg · S5 12,98 vs 2,74 kg</p></div><div class="delta-num tabular"><strong>+74% / +373%</strong><span>fino a ~5,6 t CO₂/anno</span></div></div>
+      </div>
+
+      <div class="card compare-chart-card">
+        <div>
+          <div class="card-title">Confronto Grafico Senza vs Con Batteria BESS (300 DPI)</div>
+          <div class="card-sub">Clicca sul grafico per aprirlo a tutto schermo</div>
+        </div>
+        <div class="chart-frame" data-lightbox-src="figures/fig_kpi_confronto.png" data-lightbox-caption="Confronto diretto Senza Batteria vs Con Batteria BESS 50 kWh." role="button" tabindex="0">
+          <img src="figures/fig_kpi_confronto.png" alt="Grafico confronto KPI Con vs Senza BESS">
+        </div>
+        <div class="day2-box">
+          <strong>Nota Giorno 2 (Scenario 5 nuvoloso):</strong> a fine giornata il BESS risale solo al <strong>49,40%</strong> (14,7 kWh utili). Per neutralizzare il deficit sui giorni successivi è prevista la ricarica notturna programmata in fascia F3.
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="kpi-table tabular">
+        <thead><tr><th>Scenario</th><th>Carico EV</th><th>Solare PV</th><th>Rete (con BESS)</th><th>Surplus PV</th><th>SoC Min</th><th>Attesa Media</th><th>Costo / g</th><th>CO₂ Evitata</th></tr></thead>
+        <tbody>
+          <tr><td><strong>S1</strong> Nominale Soleggiato</td><td>60,01 kWh</td><td>89,13 kWh</td><td class="td-green">0,00 kWh</td><td>29,11 kWh</td><td>48,92%</td><td>30,8 min</td><td class="td-green">0,00 €</td><td class="td-green">15,36 kg</td></tr>
+          <tr><td><strong>S2</strong> Guasto Colonna 1</td><td>60,02 kWh</td><td>89,13 kWh</td><td class="td-green">0,00 kWh</td><td>29,11 kWh</td><td>48,92%</td><td>30,8 min</td><td class="td-green">0,00 €</td><td class="td-green">15,36 kg</td></tr>
+          <tr><td><strong>S3</strong> Blackout Totale</td><td>60,02 kWh</td><td>89,13 kWh</td><td class="td-green">0,00 kWh</td><td>29,11 kWh</td><td>66,24%</td><td>38,4 min</td><td class="td-green">0,00 €</td><td class="td-green">15,36 kg</td></tr>
+          <tr><td><strong>S4</strong> Arrivi Simultanei</td><td>60,01 kWh</td><td>89,13 kWh</td><td class="td-green">0,00 kWh</td><td>29,11 kWh</td><td>41,52%</td><td>60,8 min</td><td class="td-green">0,00 €</td><td class="td-green">15,36 kg</td></tr>
+          <tr><td><strong>S5</strong> Giornata Nuvolosa (3 kWp)</td><td>60,01 kWh</td><td>26,74 kWh</td><td class="td-amber">9,30 kWh</td><td>1,32 kWh</td><td class="td-amber">20,00%</td><td>30,8 min</td><td class="td-amber">2,33 €</td><td class="td-green">12,98 kg</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 4: ARCHITETTURA & ROADMAP ==================== -->
+  <section class="section" id="roadmap">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Modello &amp; Sviluppi Futuri</div>
+        <h2 class="section-title">Architettura Simulink <span>e roadmap Smart City</span></h2>
+      </div>
+    </div>
+    <div class="arch-grid">
+      <div class="arch-card" data-lightbox-src="figures/fig_simulink_model.png" data-lightbox-caption="Modello Simulink progetto.slx." role="button" tabindex="0">
+        <div class="arch-thumb"><img src="figures/fig_simulink_model.png" alt="Modello Simulink"></div>
+        <div class="arch-meta"><div><h4>Modello Simulink — progetto.slx</h4><p>4 colonnine Stateflow + funzioni gestore, sole e rete</p></div><span class="btn btn-outline">Apri</span></div>
+      </div>
+      <div class="arch-card" data-lightbox-src="figures/fig_stateflow_colonnina.png" data-lightbox-caption="Macchina a stati Stateflow della singola colonnina." role="button" tabindex="0">
+        <div class="arch-thumb"><img src="figures/fig_stateflow_colonnina.png" alt="Stateflow Colonnina"></div>
+        <div class="arch-meta"><div><h4>Stateflow — Logica Colonnina EV</h4><p>Super-stato Funzionamento, priorità guasto e memoria energia</p></div><span class="btn btn-outline">Apri</span></div>
+      </div>
+    </div>
+    <div class="roadmap-grid">
+      <div class="road-card"><div class="road-num tabular">01</div><h4>Scalabilità dell'Infrastruttura (8+ Colonnine)</h4><p>Estensione da 4 a 8+ stalli con pensilina PV 20–25 kWp e BESS fino a 100 kWh.</p></div>
+      <div class="road-card"><div class="road-num tabular">02</div><h4>Ricarica Notturna Programmata (Fascia F3)</h4><p>Ricarica off-peak (02:00–05:00) se SoC serale &lt; 80% per azzerare l'effetto Giorno 2.</p></div>
+      <div class="road-card"><div class="road-num tabular">03</div><h4>Smart Charging Dinamico (V1G · IEC 61851)</h4><p>Modulazione continua 6–32 A (1,4–7,4 kW) per ripartire la potenza tra tutte le auto.</p></div>
+      <div class="road-card"><div class="road-num tabular">04</div><h4>Pensilina con Inseguimento Solare (Solar Tracker)</h4><p>Orientamento dinamico dei pannelli per aumentare la resa al mattino e nel pomeriggio.</p></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div><strong>Salvatore De Gregorio</strong> · Corso di Smart City and Smart Grid · DISA-MIS · Università degli Studi di Salerno</div>
+    <div>Docenti: <strong>Prof. Pierluigi Siano</strong>, <strong>Prof. Mariano Acone</strong></div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <div class="lightbox-top">
+        <span id="lightbox-caption" style="font-size:14px;"></span>
+        <button type="button" class="btn btn-outline" id="lightbox-close">Chiudi (ESC)</button>
+      </div>
+      <div class="lightbox-box"><img id="lightbox-img" src="" alt="Grafico ingrandito"></div>
+    </div>
+  </div>
+
+  <!-- Local Offline Three.js UMD -->
+  <script src="js/three.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const fmtIt = (n, d = 2) => n.toFixed(d).replace(".", ",");
+      const fmtClock = (m) => {
+        const total = Math.round(m);
+        return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+      };
+
+      /* ==================== 1. SCENARIO DATA & EXACT Ts=1s ENGINE ==================== */
+      const SCENARIOS = {
+        1: {
+          short: "Scenario 1",
+          titleHtml: "Scenario 1 — <span>Nominale Soleggiato (10 kWp)</span>",
+          sub: "Scenario 1 — Nominale Soleggiato (10 kWp · 100% autosufficienza)",
+          desc: "Arrivi scaglionati (08:00–09:30), sosta di 9 ore, coda FIFO max 2 auto simultanee (14,8 kW) e autosufficienza 100%.",
+          arrivals: [8 * 3600, 8.5 * 3600, 9 * 3600, 9.5 * 3600],
+          faults: [[], [], [], []],
+          pPicco: 10,
+          defaultMin: 570,
+          moments: [
+            { min: 474, label: "07:54 Auto 1 entra" },
+            { min: 570, label: "09:30 Coda FIFO" },
+            { min: 723, label: "12:03 Min SoC 48,9%" },
+            { min: 904, label: "15:04 BESS 100%" },
+            { min: 1026, label: "17:06 Auto 1 esce" }
+          ],
+          kpi: { grid: "0,00 kWh", gridSub: "vs 25,54 kWh senza BESS", gridClass: "green", auto: "100,0%", autoSub: "vs 57,4% senza BESS", autoClass: "green", soc: "48,92%", socSub: "ore 12:03 · fine 100%", socClass: "", wait: "30,8 min", waitSub: "60,01 kWh erogati", cost: "0,00 €", costSub: "vs 6,39 € senza BESS", costClass: "green", co2: "15,36 kg/g", co2Sub: "vs 8,83 kg senza BESS" },
+          statiImg: "figures/fig_scen1_stati.png", potenzeImg: "figures/fig_scen1_potenze.png",
+          statiCap: "Scenario 1 — Evoluzione discreta degli stati Stateflow (0–4) e curve di energia verso 15 kWh.",
+          potenzeCap: "Scenario 1 — Bilancio potenze (Rete = 0 kW) e dinamica a V del SoC fino al 48,92% alle 12:03."
+        },
+        2: {
+          short: "Scenario 2",
+          titleHtml: "Scenario 2 — <span>Guasto Colonna C1 (09:00–10:00)</span>",
+          sub: "Scenario 2 — Guasto C1 (09:00–10:00 · subentro C3 e memoria 7,4 kWh)",
+          desc: "Guasto improvviso su C1 a 7,4 kWh erogati: subentro istantaneo di C3, memoria intatta e recupero dei soli 7,6 kWh residui alle 11:01.",
+          arrivals: [8 * 3600, 8.5 * 3600, 9 * 3600, 9.5 * 3600],
+          faults: [[9 * 3600, 10 * 3600], [], [], []],
+          pPicco: 10,
+          defaultMin: 562,
+          moments: [
+            { min: 540, label: "09:00 Guasto C1" },
+            { min: 562, label: "09:22 C2+C3 + Auto 4 entra" },
+            { min: 600, label: "10:00 Ripristino C1" },
+            { min: 662, label: "11:02 Ripresa C1" },
+            { min: 723, label: "12:03 Min SoC 48,9%" }
+          ],
+          kpi: { grid: "0,00 kWh", gridSub: "continuità 100% BESS", gridClass: "green", auto: "100,0%", autoSub: "zero interruzione potenza", autoClass: "green", soc: "48,92%", socSub: "ore 12:03 · fine 100%", socClass: "", wait: "30,8 min", waitSub: "C1 recupera 7,6 kWh", cost: "0,00 €", costSub: "vs 6,39 € senza BESS", costClass: "green", co2: "15,36 kg/g", co2Sub: "0,256 kg CO₂/kWh" },
+          statiImg: "figures/fig_scen2_stati.png", potenzeImg: "figures/fig_scen2_potenze.png",
+          statiCap: "Scenario 2 — Stato 4 su C1 (09:00–10:00) con piatto a 7,4 kWh in memoria e subentro C3.",
+          potenzeCap: "Scenario 2 — Profilo potenze invariato: rete nulla (0,00 kWh) e SoC minimo 48,92%."
+        },
+        3: {
+          short: "Scenario 3",
+          titleHtml: "Scenario 3 — <span>Blackout Totale Colonnine (09:00–10:00)</span>",
+          sub: "Scenario 3 — Blackout Totale (09:00–10:00 · PV ricarica BESS al 100%)",
+          desc: "Blocco simultaneo di tutte e 4 le colonnine: C1 (7,4 kWh) e C2 (3,7 kWh) conservano la carica mentre il PV ricarica la batteria al 100%.",
+          arrivals: [8 * 3600, 8.5 * 3600, 9 * 3600, 9.5 * 3600],
+          faults: [[9 * 3600, 10 * 3600], [9 * 3600, 10 * 3600], [9 * 3600, 10 * 3600], [9 * 3600, 10 * 3600]],
+          pPicco: 10,
+          defaultMin: 570,
+          moments: [
+            { min: 540, label: "09:00 Blackout" },
+            { min: 570, label: "09:30 PV carica BESS" },
+            { min: 601, label: "10:01 Ripartenza" },
+            { min: 783, label: "13:03 Min SoC 66,2%" },
+            { min: 912, label: "15:12 BESS 100%" }
+          ],
+          kpi: { grid: "0,00 kWh", gridSub: "vs 22,7 kWh senza BESS", gridClass: "green", auto: "100,0%", autoSub: "fine cariche ore 13:33", autoClass: "green", soc: "66,24%", socSub: "ore 13:03 · fine 100%", socClass: "", wait: "38,4 min", waitSub: "C1 7,4 · C2 3,7 salvati", cost: "0,00 €", costSub: "vs 5,67 € senza BESS", costClass: "green", co2: "15,36 kg/g", co2Sub: "0,256 kg CO₂/kWh" },
+          statiImg: "figures/fig_scen3_stati.png", potenzeImg: "figures/fig_scen3_potenze.png",
+          statiCap: "Scenario 3 — Stato 4 simultaneo (09:00–10:00) e conservazione cariche parziali su C1/C2.",
+          potenzeCap: "Scenario 3 — Il sole ricarica il BESS durante il blackout (88,4% → 100%); minimo 66,24%."
+        },
+        4: {
+          short: "Scenario 4",
+          titleHtml: "Scenario 4 — <span>Stress Test Arrivi Simultanei (08:00)</span>",
+          sub: "Scenario 4 — 4 Arrivi Simultanei alle 08:00 (carico bloccato a 14,8 kW)",
+          desc: "Tutti e 4 i veicoli arrivano insieme alle 08:00: il gestore blocca il carico a 14,8 kW (margine 32,7% sotto 22 kW) e chiude alle 12:03.",
+          arrivals: [8 * 3600, 8 * 3600, 8 * 3600, 8 * 3600],
+          faults: [[], [], [], []],
+          pPicco: 10,
+          defaultMin: 495,
+          moments: [
+            { min: 474, label: "07:54 4 Auto entrano" },
+            { min: 495, label: "08:15 C1+C2 · C3+C4 coda" },
+            { min: 602, label: "10:02 Turno C3+C4" },
+            { min: 723, label: "12:03 Min SoC 41,5%" },
+            { min: 1026, label: "17:06 Uscita simult." }
+          ],
+          kpi: { grid: "0,00 kWh", gridSub: "vs 29,2 kWh senza BESS", gridClass: "green", auto: "100,0%", autoSub: "picco fisso 14,8 / 22 kW", autoClass: "green", soc: "41,52%", socSub: "ore 12:03 · > 20% limite", socClass: "", wait: "60,8 min", waitSub: "C3 e C4 attendono 121 min", cost: "0,00 €", costSub: "vs 7,30 € senza BESS", costClass: "green", co2: "15,36 kg/g", co2Sub: "0,256 kg CO₂/kWh" },
+          statiImg: "figures/fig_scen4_stati.png", potenzeImg: "figures/fig_scen4_potenze.png",
+          statiCap: "Scenario 4 — C1 e C2 ricaricano 08:00–10:01 mentre C3 e C4 attendono in FIFO.",
+          potenzeCap: "Scenario 4 — Carico fisso a 14,8 kW, SoC minimo 41,52% e zero prelievo da rete."
+        },
+        5: {
+          short: "Scenario 5",
+          titleHtml: "Scenario 5 — <span>Giornata Nuvolosa Critica (3 kWp)</span>",
+          sub: "Scenario 5 — Nuvoloso 3 kWp (blocco BESS al 20% alle 11:28 · Rete 9,30 kWh)",
+          desc: "Cielo coperto con PV ridotto al 30% (26,74 kWh/g): la batteria tocca il blocco salvavita del 20% alle 11:28 e la rete subentra per soli 9,30 kWh.",
+          arrivals: [8 * 3600, 8.5 * 3600, 9 * 3600, 9.5 * 3600],
+          faults: [[], [], [], []],
+          pPicco: 3,
+          defaultMin: 695,
+          moments: [
+            { min: 570, label: "09:30 Scarica rapida" },
+            { min: 688, label: "11:28 Blocco SoC 20%" },
+            { min: 705, label: "11:45 Rete 11,8 kW" },
+            { min: 753, label: "12:33 Fine cariche" },
+            { min: 1140, label: "19:00 Residuo 49,4%" }
+          ],
+          kpi: { grid: "9,30 kWh", gridSub: "vs 49,30 kWh (-81,1%)", gridClass: "amber", auto: "84,5%", autoSub: "vs 17,9% senza BESS", autoClass: "green", soc: "20,00%", socSub: "blocco 11:28 · sera 49,4%", socClass: "amber", wait: "30,8 min", waitSub: "servizio garantito 100%", cost: "2,33 €", costSub: "vs 12,33 € (-81,1%)", costClass: "amber", co2: "12,98 kg/g", co2Sub: "vs 2,74 kg (+373%)" },
+          statiImg: "figures/fig_scen5_stati.png", potenzeImg: "figures/fig_scen5_potenze.png",
+          statiCap: "Scenario 5 — Il subentro della rete garantisce il 100% dei 15 kWh senza ritardi.",
+          potenzeCap: "Scenario 5 — Taglio scarica al 20,00% alle 11:28, rete (9,30 kWh) e recupero serale al 49,40%."
+        }
+      };
+
+      const STATE_META = {
+        0: { text: "0 · LIBERA",      short: "LIBERA",   cls: "st-0", hex: 0x94a3b8, css: "#64748b" },
+        1: { text: "1 · IN ATTESA",   short: "IN CODA",  cls: "st-1", hex: 0xf59e0b, css: "#d97706" },
+        2: { text: "2 · IN RICARICA", short: "7,4 kW",   cls: "st-2", hex: 0x10b981, css: "#059669" },
+        3: { text: "3 · COMPLETATA",  short: "CARICA",   cls: "st-3", hex: 0x0284c7, css: "#0284c7" },
+        4: { text: "4 · GUASTA",      short: "GUASTA",   cls: "st-4", hex: 0xdc2626, css: "#dc2626" }
+      };
+
+      // Rich automotive metallic paints (Cobalt Blue, Pearl White, Slate Charcoal, Racing Emerald)
+      const CAR_PAINTS = [0x1d4ed8, 0xf8fafc, 0x334155, 0x047857];
+
+      function simulateScenario(cfg) {
+        const E_TARGET = 15.0, P_COL = 7.4, E_MAX = 50.0, E_MIN = 10.0, STAY_SEC = 9 * 3600;
+        const dE = P_COL / 3600.0;
+        let states = [0, 0, 0, 0], energia = [0, 0, 0, 0], tArrivo = [0, 0, 0, 0], eBatt = E_MAX;
+        const frames = new Map();
+
+        for (let t = 6 * 3600; t <= 20 * 3600; t++) {
+          const richiede = [0, 0, 0, 0];
+          for (let i = 0; i < 4; i++) {
+            const arr = cfg.arrivals[i];
+            const present = t >= arr && t < arr + STAY_SEC;
+            const f = cfg.faults[i];
+            const inFault = f.length === 2 && t >= f[0] && t < f[1];
+            if (inFault) { states[i] = 4; richiede[i] = 0; }
+            else if (!present) { states[i] = 0; energia[i] = 0; tArrivo[i] = 0; richiede[i] = 0; }
+            else if (energia[i] >= E_TARGET) { states[i] = 3; richiede[i] = 0; }
+            else {
+              if (states[i] === 0 || states[i] === 4) tArrivo[i] = t;
+              richiede[i] = 1;
+            }
+          }
+          const queue = [];
+          for (let i = 0; i < 4; i++) if (richiede[i] === 1) queue.push({ idx: i, ta: tArrivo[i] });
+          queue.sort((a, b) => (a.ta - b.ta) || (a.idx - b.idx));
+          const auth = [false, false, false, false];
+          for (let k = 0; k < Math.min(2, queue.length); k++) auth[queue[k].idx] = true;
+
+          let pLoad = 0;
+          const pCols = [0, 0, 0, 0];
+          for (let i = 0; i < 4; i++) {
+            if (richiede[i] === 1) {
+              if (auth[i]) { states[i] = 2; pCols[i] = P_COL; pLoad += P_COL; energia[i] = Math.min(E_TARGET, energia[i] + dE); }
+              else states[i] = 1;
+            }
+          }
+
+          const h = t / 3600.0;
+          const pPv = (h >= 6 && h <= 20) ? cfg.pPicco * Math.sin(Math.PI * (h - 6) / 14) : 0;
+          const diff = pPv - pLoad;
+          let pBatt = 0, pRete = 0, pSprecata = 0;
+          if (diff >= 0) {
+            const eAdd = Math.min(diff / 3600.0, E_MAX - eBatt);
+            eBatt += eAdd; pBatt = eAdd * 3600.0;
+            pSprecata = Math.max(0, diff - pBatt);
+          } else {
+            const deficit = -diff;
+            const eAvail = Math.max(0, eBatt - E_MIN);
+            if (eAvail >= deficit / 3600.0) { eBatt -= deficit / 3600.0; pBatt = -deficit; }
+            else { eBatt = E_MIN; pBatt = -eAvail * 3600.0; pRete = Math.min(22.0, deficit + pBatt); }
+          }
+
+          if (t % 60 === 0) {
+            frames.set(Math.floor(t / 60), {
+              states: states.slice(), energia: energia.slice(), pCols: pCols.slice(),
+              pPv, pLoad, pBatt, pRete, pSprecata, eBatt, soc: (eBatt / E_MAX) * 100
+            });
+          }
+        }
+        return frames;
+      }
+
+      const simCache = {};
+      Object.keys(SCENARIOS).forEach((k) => { simCache[k] = simulateScenario(SCENARIOS[k]); });
+
+      /* ==================== 2. PHOTOREALISTIC THREE.JS ENGINE ==================== */
+      const canvas = document.getElementById("canvas-3d");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.96;
+
+      const scene = new THREE.Scene();
+
+      // Balanced Daylight Environment Map (no white blowout!)
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      const envDome = new THREE.Mesh(
+        new THREE.SphereGeometry(20, 24, 16),
+        new THREE.MeshBasicMaterial({ color: 0x7da0c4, side: THREE.BackSide })
+      );
+      envScene.add(envDome);
+      const box1 = new THREE.Mesh(new THREE.PlaneGeometry(16, 7), new THREE.MeshBasicMaterial({ color: 0xeef6ff, side: THREE.DoubleSide }));
+      box1.position.set(0, 12, 0); box1.rotation.x = Math.PI / 2;
+      const box2 = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), new THREE.MeshBasicMaterial({ color: 0xfff3d6, side: THREE.DoubleSide }));
+      box2.position.set(10, 8, 10); box2.lookAt(0, 0, 0);
+      const box3 = new THREE.Mesh(new THREE.PlaneGeometry(24, 6), new THREE.MeshBasicMaterial({ color: 0x475569, side: THREE.DoubleSide }));
+      box3.position.set(0, -6, 0); box3.rotation.x = Math.PI / 2;
+      envScene.add(box1, box2, box3);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+
+      // Atmospheric Daylight Sky Dome Shader
+      const skyUniforms = {
+        topColor:    { value: new THREE.Color(0xbad8f5) },
+        horizonColor:{ value: new THREE.Color(0xf8fafc) },
+        bottomColor: { value: new THREE.Color(0xf1f5f9) }
+      };
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(95, 32, 20),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: skyUniforms,
+          vertexShader: `
+            varying vec3 vWorldPos;
+            void main() {
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 topColor;
+            uniform vec3 horizonColor;
+            uniform vec3 bottomColor;
+            varying vec3 vWorldPos;
+            void main() {
+              float h = normalize(vWorldPos).y;
+              vec3 col = h >= 0.0
+                ? mix(horizonColor, topColor, pow(h, 0.55))
+                : mix(horizonColor, bottomColor, pow(-h, 0.5));
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        })
+      );
+      scene.add(skyDome);
+      scene.fog = new THREE.Fog(0xf4f8fc, 62, 145);
+
+      const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 180);
+
+      // Carefully framed camera presets so sky/title/HUD NEVER collide with canopy or labels!
+      const CAM_PRESETS = {
+        overview: { theta: 0.34, phi: 1.18, radius: 26.8, target: new THREE.Vector3(1.5, 2.25, 0.4) },
+        cars:     { theta: -0.26, phi: 1.24, radius: 14.5, target: new THREE.Vector3(-2.3, 1.5, 0.2) },
+        bess:     { theta: 0.52, phi: 1.20, radius: 13.0, target: new THREE.Vector3(7.9, 2.0, -0.5) },
+        top:      { theta: 0.02, phi: 0.36, radius: 27.5, target: new THREE.Vector3(1.4, 0.2, 0.5) }
+      };
+      const camCur = { theta: 0.34, phi: 1.18, radius: 26.8, target: new THREE.Vector3(1.5, 2.25, 0.4) };
+      const camDst = { theta: 0.34, phi: 1.18, radius: 26.8, target: new THREE.Vector3(1.5, 2.25, 0.4) };
+
+      let isDragging = false, prevX = 0, prevY = 0;
+      canvas.addEventListener("pointerdown", (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX, dy = e.clientY - prevY;
+        prevX = e.clientX; prevY = e.clientY;
+        camDst.theta -= dx * 0.006;
+        camDst.phi = Math.max(0.24, Math.min(1.44, camDst.phi - dy * 0.005));
+      });
+      canvas.addEventListener("pointerup", () => { isDragging = false; });
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        camDst.radius = Math.max(10.0, Math.min(38, camDst.radius + e.deltaY * 0.014));
+      }, { passive: false });
+
+      function setCameraPreset(key) {
+        const p = CAM_PRESETS[key];
+        if (!p) return;
+        camDst.theta = p.theta; camDst.phi = p.phi; camDst.radius = p.radius; camDst.target.copy(p.target);
+        document.querySelectorAll(".cam-btn").forEach((b) => b.classList.toggle("active", b.dataset.cam === key));
+      }
+      document.querySelectorAll(".cam-btn").forEach((b) => b.addEventListener("click", () => setCameraPreset(b.dataset.cam)));
+
+      function updateCamera(dt) {
+        const k = 1 - Math.exp(-6.2 * dt);
+        camCur.theta += (camDst.theta - camCur.theta) * k;
+        camCur.phi += (camDst.phi - camCur.phi) * k;
+        camCur.radius += (camDst.radius - camCur.radius) * k;
+        camCur.target.lerp(camDst.target, k);
+        const sinP = Math.sin(camCur.phi);
+        camera.position.set(
+          camCur.target.x + camCur.radius * sinP * Math.sin(camCur.theta),
+          camCur.target.y + camCur.radius * Math.cos(camCur.phi),
+          camCur.target.z + camCur.radius * sinP * Math.cos(camCur.theta)
+        );
+        camera.lookAt(camCur.target);
+      }
+
+      /* --- LIGHTING (Balanced Architectural Daylight with Crisp Shadows) --- */
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x94a3b8, 0.65);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 70;
+      sunLight.shadow.camera.left = -20;
+      sunLight.shadow.camera.right = 20;
+      sunLight.shadow.camera.top = 16;
+      sunLight.shadow.camera.bottom = -16;
+      sunLight.shadow.bias = -0.0004;
+      scene.add(sunLight);
+
+      /* --- HIGH-CRAFT PROCEDURAL TEXTURES --- */
+      function makeSolarPanelTexture() {
+        const c = document.createElement("canvas");
+        c.width = 1024; c.height = 512;
+        const g = c.getContext("2d");
+        g.fillStyle = "#0f1c30";
+        g.fillRect(0, 0, 1024, 512);
+        const cols = 16, rows = 8, cw = 1024 / cols, rh = 512 / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const grad = g.createLinearGradient(col * cw, r * rh, (col + 1) * cw, (r + 1) * rh);
+            grad.addColorStop(0, "#132642");
+            grad.addColorStop(1, "#1b365d");
+            g.fillStyle = grad;
+            g.fillRect(col * cw + 2.5, r * rh + 2.5, cw - 5, rh - 5);
+            // Cut corner monocrystalline wafer diamonds
+            g.fillStyle = "rgba(226,232,240,0.28)";
+            g.fillRect(col * cw + 1, r * rh + 1, 3, 3);
+            g.strokeStyle = "rgba(226,232,240,0.22)";
+            g.lineWidth = 1;
+            g.beginPath();
+            g.moveTo(col * cw + cw * 0.25, r * rh + 3); g.lineTo(col * cw + cw * 0.25, (r + 1) * rh - 3);
+            g.moveTo(col * cw + cw * 0.50, r * rh + 3); g.lineTo(col * cw + cw * 0.50, (r + 1) * rh - 3);
+            g.moveTo(col * cw + cw * 0.75, r * rh + 3); g.lineTo(col * cw + cw * 0.75, (r + 1) * rh - 3);
+            g.stroke();
+          }
+        }
+        g.strokeStyle = "#e2e8f0";
+        g.lineWidth = 5;
+        for (let b = 0; b <= 4; b++) { g.beginPath(); g.moveTo(b * 256, 0); g.lineTo(b * 256, 512); g.stroke(); }
+        g.strokeRect(2.5, 2.5, 1019, 507);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      function makeApronTexture() {
+        const c = document.createElement("canvas");
+        c.width = 2048; c.height = 1024;
+        const g = c.getContext("2d");
+
+        // Crisp architectural concrete curb perimeter
+        g.fillStyle = "#cbd5e1";
+        g.fillRect(0, 0, 2048, 1024);
+
+        // Realistic medium-slate asphalt parking lot surface with fine aggregate grain
+        g.fillStyle = "#4b5563";
+        g.fillRect(24, 24, 2000, 976);
+        for (let i = 0; i < 24000; i++) {
+          const x = 24 + Math.random() * 2000, y = 24 + Math.random() * 976;
+          g.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.12)";
+          g.fillRect(x, y, 2.2, 2.2);
+        }
+
+        // Subtle darker asphalt driving lane + crisp white road markings
+        g.fillStyle = "#3f4957";
+        g.fillRect(24, 608, 2000, 392);
+        g.strokeStyle = "rgba(255,255,255,0.92)";
+        g.lineWidth = 6;
+        g.beginPath(); g.moveTo(24, 608); g.lineTo(2024, 608); g.stroke();
+        g.setLineDash([44, 34]);
+        g.beginPath(); g.moveTo(76, 804); g.lineTo(1972, 804); g.stroke();
+        g.setLineDash([]);
+
+        // Directional arrows on asphalt
+        g.fillStyle = "rgba(255,255,255,0.55)";
+        g.font = "700 28px Inter, sans-serif";
+        g.textAlign = "left";
+        g.fillText("INGRESSO EV  →", 72, 860);
+        g.textAlign = "right";
+        g.fillText("USCITA  →", 1972, 860);
+
+        // 4 High-Contrast EV Parking Bays (emerald accent + bright white paint lines!)
+        const bayCenters = [370, 650, 930, 1210];
+        bayCenters.forEach((cx, idx) => {
+          g.fillStyle = "#525e6e";
+          g.fillRect(cx - 122, 154, 244, 428);
+          g.strokeStyle = "#ffffff";
+          g.lineWidth = 7;
+          g.strokeRect(cx - 122, 154, 244, 428);
+
+          // Vivid emerald EV zone stripe at rear of bay
+          g.fillStyle = "#059669";
+          g.fillRect(cx - 118, 158, 236, 46);
+          g.fillStyle = "#ffffff";
+          g.font = "700 23px Inter, sans-serif";
+          g.textAlign = "center";
+          g.fillText(`STALLO 0${idx + 1} · EV`, cx, 190);
+
+          // Crisp painted EV floor mark
+          g.fillStyle = "rgba(255,255,255,0.38)";
+          g.font = "700 30px Inter, sans-serif";
+          g.fillText("7,4 kW", cx, 425);
+        });
+
+        // Clean light concrete technical equipment pad on right (BESS + Grid)
+        g.fillStyle = "#dce3ec";
+        g.fillRect(1425, 154, 545, 428);
+        g.strokeStyle = "#94a3b8";
+        g.lineWidth = 6;
+        g.strokeRect(1425, 154, 545, 428);
+        g.fillStyle = "#334155";
+        g.font = "700 20px Inter, sans-serif";
+        g.textAlign = "center";
+        g.fillText("ZONA TECNICA · BESS LFP 50 kWh + RETE 22 kW", 1697, 558);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      /* --- 2A. ARCHITECTURAL CAMPUS ENVIRONMENT (Light Plaza + Dark Asphalt + Rich Greenery) --- */
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(220, 220),
+        new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.94, metalness: 0.0 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.02;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Raised architectural parking apron slab (24m x 12m)
+      const slabSideMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+      const slabTopMat = new THREE.MeshStandardMaterial({ map: makeApronTexture(), roughness: 0.88, metalness: 0.04 });
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 0.24, 12),
+        [slabSideMat, slabSideMat, slabTopMat, slabSideMat, slabSideMat, slabSideMat]
+      );
+      slab.position.set(1.2, 0.12, 1.0);
+      slab.receiveShadow = true;
+      slab.castShadow = true;
+      scene.add(slab);
+
+      const FLOOR_Y = 0.24;
+      const BAY_X = [370, 650, 930, 1210].map((cx) => -10.8 + (cx / 2048) * 24);
+      const BAY_Z = -0.5;
+
+      // Architectural landscaped planter strip + lush green campus trees
+      const curbMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.65 });
+      const soilMat = new THREE.MeshStandardMaterial({ color: 0x4d8b55, roughness: 0.92 });
+      const planter = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.36, 1.6), curbMat);
+      planter.position.set(1.2, 0.18, -5.8);
+      planter.receiveShadow = true; planter.castShadow = true;
+      scene.add(planter);
+
+      const lawn = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.38, 1.3), soilMat);
+      lawn.position.set(1.2, 0.19, -5.8);
+      lawn.receiveShadow = true;
+      scene.add(lawn);
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.9 });
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x3a7d4c, roughness: 0.82 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2a613a, roughness: 0.82 });
+
+      function addArchTree(tx, tz, scale = 1.0) {
+        const tg = new THREE.Group();
+        tg.position.set(tx, 0.36, tz);
+        tg.scale.setScalar(scale);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 1.5, 10), trunkMat);
+        trunk.position.y = 0.75; trunk.castShadow = true;
+        tg.add(trunk);
+        [[0, 2.0, 0, 0.95, leafMat1], [-0.55, 1.75, 0.25, 0.68, leafMat2], [0.58, 1.82, -0.2, 0.72, leafMat1], [0.1, 2.5, -0.1, 0.68, leafMat2]].forEach(([x, y, z, r, m]) => {
+          const s = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), m);
+          s.position.set(x, y, z);
+          s.castShadow = true; s.receiveShadow = true;
+          tg.add(s);
+        });
+        scene.add(tg);
+      }
+      addArchTree(-9.6, -5.8, 1.15);
+      addArchTree(-4.2, -6.1, 0.95);
+      addArchTree(2.8, -6.0, 1.08);
+      addArchTree(9.8, -5.9, 1.12);
+      addArchTree(-12.6, -1.8, 0.92);
+
+      // Minimalist white wheel-stop curbs in each parking bay
+      BAY_X.forEach((bx) => {
+        const stop = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.11, 0.16), curbMat);
+        stop.position.set(bx, FLOOR_Y + 0.055, -2.15);
+        stop.castShadow = true; stop.receiveShadow = true;
+        scene.add(stop);
+      });
+
+      /* --- 2B. ARCHITECTURAL SOLAR CARPORT CANOPY (10 kWp · 50 m² · Tilt 12°) --- */
+      const canopyGroup = new THREE.Group();
+      const aluMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.78 });
+      const anthMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.65 });
+
+      const canopyCenterX = (BAY_X[0] + BAY_X[3]) / 2;
+      const canopyWidth = (BAY_X[3] - BAY_X[0]) + 3.7;
+      const canopyDepth = 5.65;
+
+      // 3 Sculpted Cantilevered Steel Portal Columns with Diagonal Braces
+      [-canopyWidth * 0.44, 0, canopyWidth * 0.44].forEach((ox) => {
+        const px = canopyCenterX + ox;
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.72, 0.34), anthMat);
+        col.position.set(px, FLOOR_Y + 1.86, -2.92);
+        col.castShadow = true; col.receiveShadow = true;
+        canopyGroup.add(col);
+
+        const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.56), aluMat);
+        basePlate.position.set(px, FLOOR_Y + 0.05, -2.92);
+        canopyGroup.add(basePlate);
+
+        // Diagonal architectural knee brace
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.65, 0.14), aluMat);
+        brace.position.set(px, FLOOR_Y + 3.05, -2.22);
+        brace.rotation.x = 0.78;
+        brace.castShadow = true;
+        canopyGroup.add(brace);
+
+        // Main roof rib beam
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, canopyDepth * 0.94), aluMat);
+        rib.position.set(px, FLOOR_Y + 3.65, -0.45);
+        rib.rotation.x = 0.21;
+        rib.castShadow = true;
+        canopyGroup.add(rib);
+      });
+
+      // Cross purlins under roof
+      [-1.8, 0.8].forEach((oz) => {
+        const purlin = new THREE.Mesh(new THREE.BoxGeometry(canopyWidth - 0.2, 0.12, 0.12), aluMat);
+        purlin.position.set(canopyCenterX, FLOOR_Y + 3.62 - oz * 0.21, -0.45 + oz);
+        canopyGroup.add(purlin);
+      });
+
+      // Glossy Reflective Monocrystalline Solar Roof Array (12° South tilt)
+      const pvTopMat = new THREE.MeshStandardMaterial({
+        map: makeSolarPanelTexture(),
+        roughness: 0.14,
+        metalness: 0.45,
+        envMapIntensity: 1.5
+      });
+      const roof = new THREE.Mesh(
+        new THREE.BoxGeometry(canopyWidth, 0.12, canopyDepth),
+        [anthMat, anthMat, pvTopMat, aluMat, anthMat, anthMat]
+      );
+      roof.position.set(canopyCenterX, FLOOR_Y + 3.84, -0.45);
+      roof.rotation.x = 0.21;
+      roof.castShadow = true; roof.receiveShadow = true;
+      canopyGroup.add(roof);
+
+      const canopyLedMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.85, roughness: 0.2 });
+      const canopyLed = new THREE.Mesh(new THREE.BoxGeometry(canopyWidth - 0.3, 0.06, 0.06), canopyLedMat);
+      canopyLed.position.set(canopyCenterX, FLOOR_Y + 3.24, 2.31);
+      canopyGroup.add(canopyLed);
+      scene.add(canopyGroup);
+
+      /* --- 2C. CRISP BILLBOARD SPRITE HELPER (ZERO TEXT OVERLAP) --- */
+      function createLabelSprite(wPx = 380, hPx = 104, scaleX = 2.75, scaleY = 0.75) {
+        const c = document.createElement("canvas");
+        c.width = wPx; c.height = hPx;
+        const tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const spr = new THREE.Sprite(mat);
+        spr.scale.set(scaleX, scaleY, 1);
+        spr.renderOrder = 12;
+        return { sprite: spr, canvas: c, ctx: c.getContext("2d"), tex };
+      }
+
+      function drawPillSprite(obj, leftTitle, rightBadge, valueRight, pct, accentHex) {
+        const { ctx, canvas, tex } = obj;
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(6, 6, w - 12, h - 12, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top row: Title left, Status right (generous width 380px -> zero collision!)
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 22px Inter, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(leftTitle, 24, 42);
+
+        ctx.fillStyle = accentHex;
+        ctx.font = "700 20px Inter, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(rightBadge, w - 24, 42);
+
+        // Bottom row: Progress bar left, Value right
+        const barW = w - 165;
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath(); ctx.roundRect(24, 62, barW, 15, 7.5); ctx.fill();
+        if (pct > 0.5) {
+          ctx.fillStyle = accentHex;
+          ctx.beginPath(); ctx.roundRect(24, 62, Math.max(10, (barW * pct) / 100), 15, 7.5); ctx.fill();
+        }
+        ctx.fillStyle = "#334155";
+        ctx.font = "700 20px Inter, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(valueRight, w - 24, 77);
+
+        tex.needsUpdate = true;
+      }
+
+      /* --- 2D. SCULPTED AERODYNAMIC 3D ELECTRIC CARS (Smooth ExtrudeGeometry + Clearcoat!) --- */
+      const wallboxes = [];
+      const cars3D = [];
+      const cables3D = [];
+      const stallLabels = [];
+
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.12 });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85, metalness: 0.05 });
+      const alloyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.9, envMapIntensity: 1.4 });
+      const darkGlassMat = new THREE.MeshStandardMaterial({ color: 0x162032, roughness: 0.08, metalness: 0.65, envMapIntensity: 1.8 });
+      const headLedMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef9c3, emissiveIntensity: 1.1 });
+      const tailLedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9 });
+
+      // Build smooth sculpted EV sedan side-profile geometry once (reused for all 4 cars!)
+      function createSculptedBodyGeo() {
+        const s = new THREE.Shape();
+        // Car profile in X (length: -1.95 front to +1.95 rear) and Y (height above ground)
+        s.moveTo(-1.90, 0.32);
+        s.lineTo(-1.94, 0.56);
+        s.quadraticCurveTo(-1.90, 0.78, -1.55, 0.84); // sleek nose
+        s.lineTo(-0.92, 0.92);                        // hood
+        s.quadraticCurveTo(-0.45, 1.38, 0.05, 1.40);  // raked windshield + roof peak
+        s.lineTo(0.75, 1.37);                         // roofline
+        s.quadraticCurveTo(1.38, 1.30, 1.82, 0.96);   // fastback rear glass
+        s.quadraticCurveTo(1.96, 0.84, 1.94, 0.42);   // rear bumper
+        s.lineTo(1.82, 0.30);
+        s.lineTo(-1.82, 0.30);
+        s.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(s, {
+          depth: 1.54,
+          bevelEnabled: true,
+          bevelThickness: 0.14,
+          bevelSize: 0.10,
+          bevelSegments: 4,
+          curveSegments: 16
+        });
+        // Center width along X, orient front toward -Z (rotate Y +90 deg)
+        geo.translate(0, 0, -0.77);
+        geo.rotateY(Math.PI / 2);
+        return geo;
+      }
+
+      function createSculptedCabinGlassGeo() {
+        const s = new THREE.Shape();
+        s.moveTo(-0.88, 0.93);
+        s.quadraticCurveTo(-0.42, 1.38, 0.06, 1.41);
+        s.lineTo(0.75, 1.38);
+        s.quadraticCurveTo(1.28, 1.30, 1.66, 0.96);
+        s.lineTo(-0.88, 0.93);
+        const geo = new THREE.ExtrudeGeometry(s, {
+          depth: 1.76,
+          bevelEnabled: true,
+          bevelThickness: 0.04,
+          bevelSize: 0.03,
+          bevelSegments: 2,
+          curveSegments: 14
+        });
+        geo.translate(0, 0, -0.88);
+        geo.rotateY(Math.PI / 2);
+        return geo;
+      }
+
+      const sharedCarBodyGeo = createSculptedBodyGeo();
+      const sharedCarGlassGeo = createSculptedCabinGlassGeo();
+      const wheelGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.24, 24);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.255, 16);
+      rimGeo.rotateZ(Math.PI / 2);
+      const hubGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.27, 12);
+      hubGeo.rotateZ(Math.PI / 2);
+
+      function buildSculptedCar3D(paintHex) {
+        const g = new THREE.Group();
+        // Glossy Clearcoat Automotive Paint (deep rich color, realistic reflection!)
+        const paintMat = new THREE.MeshPhysicalMaterial({
+          color: paintHex,
+          roughness: 0.24,
+          metalness: 0.35,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.12,
+          envMapIntensity: 0.85
+        });
+
+        const body = new THREE.Mesh(sharedCarBodyGeo, paintMat);
+        body.castShadow = true; body.receiveShadow = true;
+        g.add(body);
+
+        // Dark tinted panoramic cabin glass cleanly visible outside the sculpted upper body!
+        const glass = new THREE.Mesh(sharedCarGlassGeo, darkGlassMat);
+        glass.scale.set(1.01, 1.02, 1.03);
+        glass.position.y = 0.02;
+        g.add(glass);
+
+        // Front dark lower intake grille & rear diffuser for realistic automotive definition
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.18, 0.08), anthMat);
+        grille.position.set(0, 0.44, -1.97);
+        const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 0.08), anthMat);
+        diffuser.position.set(0, 0.42, 1.98);
+        g.add(grille, diffuser);
+
+        // Sleek LED Front DRL Lightbar & Rear Full-Width Tailbar
+        const headBar = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.07, 0.08), headLedMat);
+        headBar.position.set(0, 0.68, -1.96);
+        const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.075, 0.08), tailLedMat);
+        tailBar.position.set(0, 0.78, 1.98);
+        g.add(headBar, tailBar);
+
+        // Side mirrors
+        [-0.92, 0.92].forEach((mx) => {
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.14), paintMat);
+          mirror.position.set(mx, 0.96, -0.45);
+          g.add(mirror);
+        });
+
+        // 4 Alloy Wheels with recessed arches
+        const wheels = [];
+        [[-0.84, 0.33, -1.16], [0.84, 0.33, -1.16], [-0.84, 0.33, 1.16], [0.84, 0.33, 1.16]].forEach(([wx, wy, wz]) => {
+          const wg = new THREE.Group();
+          wg.position.set(wx, wy, wz);
+          const tire = new THREE.Mesh(wheelGeo, tireMat); tire.castShadow = true;
+          const rim = new THREE.Mesh(rimGeo, alloyMat);
+          const hub = new THREE.Mesh(hubGeo, anthMat);
+          wg.add(tire, rim, hub);
+          g.add(wg);
+          wheels.push(wg);
+        });
+
+        // Soft charging halo ring on floor under car
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+        const glowRing = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.62, 36), glowMat);
+        glowRing.rotation.x = -Math.PI / 2;
+        glowRing.position.y = 0.025;
+        g.add(glowRing);
+
+        g.userData = { wheels, glowMat };
+        return g;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const bx = BAY_X[i];
+
+        // Detailed Architectural EV Charger Pedestal
+        const wb = new THREE.Group();
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.52, 0.28), whiteMat);
+        ped.position.set(bx - 1.08, FLOOR_Y + 0.76, -2.45);
+        ped.castShadow = true; ped.receiveShadow = true;
+        const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.40, 1.48, 0.12), anthMat);
+        sideTrim.position.set(bx - 1.08, FLOOR_Y + 0.76, -2.45);
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.04), darkGlassMat);
+        screen.position.set(bx - 1.08, FLOOR_Y + 1.08, -2.30);
+        const ledMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x94a3b8, emissiveIntensity: 0.9 });
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.30), ledMat);
+        led.position.set(bx - 1.08, FLOOR_Y + 1.54, -2.45);
+        wb.add(ped, sideTrim, screen, led);
+        scene.add(wb);
+        wallboxes.push({ ledMat });
+
+        // Curved Charging Cable
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(bx - 1.08, FLOOR_Y + 0.92, -2.30),
+          new THREE.Vector3(bx - 1.08, FLOOR_Y + 0.40, -1.80),
+          new THREE.Vector3(bx - 0.85, FLOOR_Y + 0.68, -1.25)
+        ]);
+        const cable = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 18, 0.042, 8, false),
+          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.55 })
+        );
+        cable.visible = false;
+        scene.add(cable);
+        cables3D.push({ mesh: cable });
+
+        const car = buildSculptedCar3D(CAR_PAINTS[i]);
+        car.visible = false;
+        scene.add(car);
+        cars3D.push(car);
+
+        const lbl = createLabelSprite(380, 104, 2.7, 0.74);
+        lbl.sprite.position.set(bx, FLOOR_Y + 2.38, -0.45);
+        scene.add(lbl.sprite);
+        stallLabels.push(lbl);
+      }
+
+      /* --- 2E. INDUSTRIAL BESS 50 kWh LFP CONTAINER & GRID SUBSTATION --- */
+      const bessX = 7.55, bessZ = -0.65;
+      const bessGroup = new THREE.Group();
+      const bessMain = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.95, 1.45), whiteMat);
+      bessMain.position.set(bessX, FLOOR_Y + 1.475, bessZ - 0.18);
+      bessMain.castShadow = true; bessMain.receiveShadow = true;
+      const bessCap = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.16, 1.55), anthMat);
+      bessCap.position.set(bessX, FLOOR_Y + 2.98, bessZ - 0.15);
+      bessGroup.add(bessMain, bessCap);
+
+      // Front recessed glass inspection bay showing glowing LFP battery column
+      const bessBackDark = new THREE.Mesh(new THREE.BoxGeometry(1.72, 2.36, 0.08), anthMat);
+      bessBackDark.position.set(bessX, FLOOR_Y + 1.46, bessZ + 0.52);
+      const bessGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(1.78, 2.42, 0.36),
+        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0.1, clearcoat: 1 })
+      );
+      bessGlass.position.set(bessX, FLOOR_Y + 1.46, bessZ + 0.66);
+      bessGroup.add(bessBackDark, bessGlass);
+
+      const bessFillMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5, roughness: 0.2 });
+      const bessFill = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.22, 0.26), bessFillMat);
+      bessFill.position.set(bessX, FLOOR_Y + 0.35 + 1.11, bessZ + 0.66);
+      bessGroup.add(bessFill);
+
+      // Crisp 20% Safety Cutoff Red Line
+      const bessLimitRing = new THREE.Mesh(
+        new THREE.BoxGeometry(1.88, 0.065, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xdc2626, emissiveIntensity: 1.0 })
+      );
+      bessLimitRing.position.set(bessX, FLOOR_Y + 0.35 + 2.22 * 0.20, bessZ + 0.67);
+      bessGroup.add(bessLimitRing);
+      scene.add(bessGroup);
+
+      const bessLabel = createLabelSprite(380, 104, 2.95, 0.81);
+      bessLabel.sprite.position.set(bessX, FLOOR_Y + 3.65, bessZ);
+      scene.add(bessLabel.sprite);
+
+      // Public Grid Substation + Compact Steel Mast (lowered label so it NEVER hits top-right HUD!)
+      const gridX = 10.75, gridZ = -0.65;
+      const gridGroup = new THREE.Group();
+      const gridCab = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.55, 1.45), whiteMat);
+      gridCab.position.set(gridX, FLOOR_Y + 0.775, gridZ);
+      gridCab.castShadow = true; gridCab.receiveShadow = true;
+      gridGroup.add(gridCab);
+
+      const gridBeaconMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x94a3b8, emissiveIntensity: 0.25 });
+      const gridBeacon = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.12, 1.52), gridBeaconMat);
+      gridBeacon.position.set(gridX, FLOOR_Y + 1.58, gridZ);
+      gridGroup.add(gridBeacon);
+
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.28, 2.15, 4), anthMat);
+      mast.position.set(gridX, FLOOR_Y + 2.65, gridZ);
+      mast.rotation.y = Math.PI / 4;
+      mast.castShadow = true;
+      const cross1 = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.07, 0.07), aluMat);
+      cross1.position.set(gridX, FLOOR_Y + 3.18, gridZ);
+      const cross2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.07, 0.07), aluMat);
+      cross2.position.set(gridX, FLOOR_Y + 3.55, gridZ);
+      gridGroup.add(mast, cross1, cross2);
+      scene.add(gridGroup);
+
+      const gridLabel = createLabelSprite(380, 104, 2.95, 0.81);
+      gridLabel.sprite.position.set(gridX, FLOOR_Y + 2.35, gridZ + 0.85);
+      scene.add(gridLabel.sprite);
+
+      /* --- 2F. ANIMATED 3D ENERGY STREAMS --- */
+      const conduitMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.5 });
+      const HUB = new THREE.Vector3(5.35, FLOOR_Y + 0.12, -2.45);
+      const pathPV = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(canopyCenterX + canopyWidth * 0.44, FLOOR_Y + 3.4, -2.92),
+        new THREE.Vector3(canopyCenterX + canopyWidth * 0.44, FLOOR_Y + 0.12, -2.92),
+        HUB.clone()
+      ]);
+      const pathBESS = new THREE.CatmullRomCurve3([HUB.clone(), new THREE.Vector3(bessX, FLOOR_Y + 0.12, -2.45), new THREE.Vector3(bessX, FLOOR_Y + 0.12, bessZ - 0.85)]);
+      const pathGrid = new THREE.CatmullRomCurve3([new THREE.Vector3(gridX, FLOOR_Y + 0.12, gridZ - 0.72), new THREE.Vector3(gridX, FLOOR_Y + 0.12, -2.45), HUB.clone()]);
+      const pathCols = BAY_X.map((bx) => new THREE.CatmullRomCurve3([HUB.clone(), new THREE.Vector3(bx - 1.08, FLOOR_Y + 0.12, -2.45), new THREE.Vector3(bx - 1.08, FLOOR_Y + 0.65, -2.45)]));
+
+      [pathPV, pathBESS, pathGrid, ...pathCols].forEach((crv) => {
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(crv, 18, 0.055, 8, false), conduitMat));
+      });
+
+      function createParticleStream(curve, count, colorHex) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        const geo = new THREE.SphereGeometry(0.11, 10, 10);
+        const meshes = [];
+        for (let i = 0; i < count; i++) {
+          const m = new THREE.Mesh(geo, mat);
+          m.visible = false;
+          scene.add(m);
+          meshes.push(m);
+        }
+        return { curve, meshes, mat, phase: 0 };
+      }
+
+      const streamPV = createParticleStream(pathPV, 5, 0xf59e0b);
+      const streamBESS = createParticleStream(pathBESS, 4, 0x10b981);
+      const streamGrid = createParticleStream(pathGrid, 5, 0xd97706);
+      const streamCols = pathCols.map((c) => createParticleStream(c, 4, 0x10b981));
+
+      function updateStream(stream, dt, speed, visible, colorHex) {
+        stream.mat.color.setHex(colorHex);
+        if (!visible) { stream.meshes.forEach((m) => (m.visible = false)); return; }
+        stream.phase = (stream.phase + dt * speed + 10) % 1;
+        const n = stream.meshes.length;
+        for (let i = 0; i < n; i++) {
+          const t = (stream.phase + i / n) % 1;
+          stream.meshes[i].position.copy(stream.curve.getPointAt(t));
+          stream.meshes[i].visible = true;
+        }
+      }
+
+      /* --- 2G. VISIBLE 3D SUN ALONG SOLAR ARC + VOLUMETRIC CLOUDS --- */
+      const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(0.92, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      const sunHalo = new THREE.Mesh(new THREE.SphereGeometry(1.65, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.25 }));
+      sunMesh.add(sunHalo);
+      scene.add(sunMesh);
+
+      const cloudsGroup = new THREE.Group();
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.95, transparent: true, opacity: 0.92 });
+      [[-6.5, 7.6, -7.5], [1.2, 8.2, -7.8], [8.5, 7.5, -7.2]].forEach(([cx, cy, cz]) => {
+        const cg = new THREE.Group();
+        cg.position.set(cx, cy, cz);
+        [[0, 0, 0, 1.4], [-1.2, -0.2, 0.2, 1.0], [1.3, -0.18, -0.1, 1.05], [0.25, 0.35, 0.25, 1.1]].forEach(([x, y, z, r]) => {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 14), cloudMat);
+          puff.position.set(x, y, z);
+          puff.scale.set(1.25, 0.62, 0.85);
+          cg.add(puff);
+        });
+        cloudsGroup.add(cg);
+      });
+      cloudsGroup.visible = false;
+      scene.add(cloudsGroup);
+
+      /* ==================== 3. HTML BAY CARDS ==================== */
+      const baysGrid = document.getElementById("bays-grid");
+      for (let i = 0; i < 4; i++) {
+        const div = document.createElement("div");
+        div.className = "bay-card";
+        div.id = `bay-${i}`;
+        div.innerHTML = `
+          <div class="bay-top"><span class="bay-name">Colonna 0${i + 1} (Auto ${i + 1})</span><span class="pill st-0" id="bay-pill-${i}">0 · LIBERA</span></div>
+          <div class="bay-nums tabular"><span class="bay-kw" id="bay-kw-${i}">0,0 kW</span><span class="bay-kwh" id="bay-kwh-${i}">0,0 / 15,0 kWh</span></div>
+          <div class="track"><div class="fill" id="bay-bar-${i}" style="width:0%"></div></div>
+          <div class="bay-note" id="bay-note-${i}">Stallo disponibile</div>
+        `;
+        baysGrid.appendChild(div);
+      }
+
+      /* ==================== 4. LIVE SIMULATION UPDATE ==================== */
+      let activeScen = 1, activeChart = "stati", currentMin = SCENARIOS[1].defaultMin;
+      let isPlaying = false, playSpeed = 3, lastRenderTs = 0;
+      let cachedLabelMin = -1, cachedLabelScen = -1;
+
+      const timeSlider = document.getElementById("time-slider");
+      const liveClock = document.getElementById("live-clock");
+      const momentsBar = document.getElementById("moments-bar");
+      const playBtn = document.getElementById("play-btn");
+      const playIcon = document.getElementById("play-icon");
+      const playLabel = document.getElementById("play-label");
+
+      const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+      const easeInCubic = (x) => x * x * x;
+
+      function updateSimulation(dt, elapsedSec) {
+        const cfg = SCENARIOS[activeScen];
+        const minInt = Math.max(360, Math.min(1200, Math.round(currentMin)));
+        const frame = simCache[activeScen].get(minInt);
+        if (!frame) return;
+
+        liveClock.textContent = fmtClock(currentMin);
+        timeSlider.value = String(minInt);
+
+        // Moving visible 3D Sun framed nicely in upper sky + dynamic real-time ground shadows!
+        const u = Math.max(0, Math.min(1, (currentMin - 360) / 840));
+        const sunAngle = u * Math.PI;
+        const sunX = 1.4 - Math.cos(sunAngle) * 14.5;
+        const sunY = 4.8 + Math.sin(sunAngle) * 4.4;
+        sunMesh.position.set(sunX, sunY, -11.0);
+        sunLight.position.set(1.4 - Math.cos(sunAngle) * 20.0, 5.5 + Math.sin(sunAngle) * 14.0, 6.0 + Math.sin(sunAngle) * 4.0);
+
+        const isCloudy = activeScen === 5;
+        cloudsGroup.visible = isCloudy;
+        if (isCloudy) {
+          cloudsGroup.children.forEach((c, idx) => { c.position.x = -8 + ((idx * 7.5 + elapsedSec * 0.18) % 21); });
+        }
+
+        sunLight.intensity = isCloudy ? 0.55 + (frame.pPv / 10) * 0.45 : 0.65 + (frame.pPv / 10) * 0.65;
+        sunHalo.material.opacity = isCloudy ? 0.10 : 0.22 + (frame.pPv / 10) * 0.18;
+
+        if (isCloudy) {
+          skyUniforms.topColor.value.setHex(0xcbd5e1);
+          skyUniforms.horizonColor.value.setHex(0xf1f5f9);
+          scene.fog.color.setHex(0xedf2f7);
+        } else if (u < 0.15 || u > 0.85) {
+          skyUniforms.topColor.value.setHex(0xd6e6f8);
+          skyUniforms.horizonColor.value.setHex(0xfff4e6);
+          scene.fog.color.setHex(0xfbf6ef);
+        } else {
+          skyUniforms.topColor.value.setHex(0x9ec8f0);
+          skyUniforms.horizonColor.value.setHex(0xf8fafc);
+          scene.fog.color.setHex(0xf4f8fc);
+        }
+
+        canopyLedMat.emissiveIntensity = 0.25 + (frame.pPv / 10) * 1.05;
+
+        let activeCharging = 0;
+        const ANIM_WIN = 16;
+        const needRedraw = (minInt !== cachedLabelMin || activeScen !== cachedLabelScen);
+
+        for (let i = 0; i < 4; i++) {
+          const st = frame.states[i];
+          const meta = STATE_META[st];
+          const arrMin = cfg.arrivals[i] / 60;
+          const depMin = arrMin + 540;
+          const bx = BAY_X[i];
+          if (st === 2) activeCharging++;
+
+          const pulse = 0.65 + 0.35 * Math.sin(elapsedSec * (st === 4 ? 9 : 3.5));
+          wallboxes[i].ledMat.color.setHex(meta.hex);
+          wallboxes[i].ledMat.emissive.setHex(meta.hex);
+          wallboxes[i].ledMat.emissiveIntensity = st === 0 ? 0.25 : pulse * 1.1;
+          cables3D[i].mesh.visible = (st === 2);
+
+          const car = cars3D[i];
+          const DRIVE_Z = 4.6;
+          if (currentMin >= arrMin - ANIM_WIN && currentMin < arrMin) {
+            car.visible = true;
+            const p = (currentMin - (arrMin - ANIM_WIN)) / ANIM_WIN;
+            if (p < 0.62) {
+              const q = p / 0.62;
+              car.position.set(-14.5 + (bx + 14.5) * q, FLOOR_Y, DRIVE_Z);
+              car.rotation.y = -Math.PI / 2;
+            } else {
+              const q = easeOutCubic((p - 0.62) / 0.38);
+              car.position.set(bx, FLOOR_Y, DRIVE_Z - (DRIVE_Z - BAY_Z) * q);
+              car.rotation.y = -Math.PI / 2 * (1 - q);
+            }
+            car.userData.wheels.forEach((w) => (w.rotation.x -= dt * 8));
+            car.userData.glowMat.opacity = 0;
+          } else if (currentMin >= arrMin && currentMin <= depMin) {
+            car.visible = true;
+            car.position.set(bx, FLOOR_Y, BAY_Z);
+            car.rotation.y = 0;
+            car.userData.glowMat.color.setHex(meta.hex);
+            car.userData.glowMat.opacity = st === 2 ? 0.35 + 0.2 * Math.sin(elapsedSec * 4) : (st === 4 ? 0.45 : 0.14);
+          } else if (currentMin > depMin && currentMin <= depMin + ANIM_WIN) {
+            car.visible = true;
+            const p = (currentMin - depMin) / ANIM_WIN;
+            if (p < 0.38) {
+              const q = easeInCubic(p / 0.38);
+              car.position.set(bx, FLOOR_Y, BAY_Z + (DRIVE_Z - BAY_Z) * q);
+              car.rotation.y = -Math.PI / 2 * q;
+            } else {
+              const q = (p - 0.38) / 0.62;
+              car.position.set(bx + (17.5 - bx) * q, FLOOR_Y, DRIVE_Z);
+              car.rotation.y = -Math.PI / 2;
+            }
+            car.userData.wheels.forEach((w) => (w.rotation.x -= dt * 8));
+            car.userData.glowMat.opacity = 0;
+          } else {
+            car.visible = false;
+          }
+
+          if (needRedraw) {
+            const pct = Math.min(100, (frame.energia[i] / 15.0) * 100);
+            const stLabel = (currentMin < arrMin && car.visible) ? "IN ARRIVO" : (currentMin > depMin && car.visible) ? "IN USCITA" : meta.short;
+            drawPillSprite(stallLabels[i], `Colonna 0${i + 1}`, stLabel, `${fmtIt(frame.energia[i], 1)} kWh`, pct, meta.css);
+
+            const card = document.getElementById(`bay-${i}`);
+            const pill = document.getElementById(`bay-pill-${i}`);
+            card.setAttribute("data-state", String(st));
+            pill.className = `pill ${meta.cls}`;
+            pill.textContent = meta.text;
+            document.getElementById(`bay-kw-${i}`).textContent = `${fmtIt(frame.pCols[i], 1)} kW`;
+            document.getElementById(`bay-kwh-${i}`).textContent = `${fmtIt(frame.energia[i], 1)} / 15,0 kWh`;
+            const barEl = document.getElementById(`bay-bar-${i}`);
+            barEl.style.width = `${pct.toFixed(1)}%`;
+            barEl.style.background = meta.css;
+
+            const noteEl = document.getElementById(`bay-note-${i}`);
+            noteEl.className = "bay-note";
+            if (st === 0) noteEl.textContent = car.visible ? "Veicolo in manovra..." : "Stallo disponibile";
+            else if (st === 1) noteEl.textContent = frame.energia[i] > 0.1 ? `In coda FIFO · memoria ${fmtIt(frame.energia[i], 1)} kWh` : "In coda FIFO (2 slot occupati)";
+            else if (st === 2) noteEl.textContent = `Ricarica attiva · ${Math.round(pct)}% del target`;
+            else if (st === 3) noteEl.textContent = "Target 15 kWh raggiunto (auto in sosta)";
+            else if (st === 4) {
+              noteEl.classList.add("is-mem");
+              noteEl.textContent = frame.energia[i] > 0.1 ? `Guasto attivo · salvati ${fmtIt(frame.energia[i], 2)} kWh` : "Guasto attivo · richiede = 0";
+            }
+          }
+
+          updateStream(streamCols[i], dt, 0.55, st === 2, 0x10b981);
+        }
+
+        // BESS & Grid
+        const socFrac = Math.max(0.02, Math.min(1, frame.soc / 100));
+        bessFill.scale.y = socFrac;
+        bessFill.position.y = FLOOR_Y + 0.35 + (2.22 * socFrac) / 2;
+        const isLow = frame.soc <= 21.5;
+        bessFillMat.color.setHex(isLow ? 0xdc2626 : 0x10b981);
+        bessFillMat.emissive.setHex(isLow ? 0xb91c1c : 0x059669);
+
+        const gridActive = frame.pRete > 0.05;
+        gridBeaconMat.color.setHex(gridActive ? 0xf59e0b : 0x94a3b8);
+        gridBeaconMat.emissive.setHex(gridActive ? 0xd97706 : 0x64748b);
+        gridBeaconMat.emissiveIntensity = gridActive ? 0.8 + 0.4 * Math.sin(elapsedSec * 7) : 0.15;
+
+        updateStream(streamPV, dt, 0.3 + (frame.pPv / 10) * 0.45, frame.pPv > 0.15, 0xf59e0b);
+        if (frame.pBatt > 0.05) updateStream(streamBESS, dt, 0.55, true, 0x10b981);
+        else if (frame.pBatt < -0.05) updateStream(streamBESS, dt, -0.55, true, 0x7c3aed);
+        else updateStream(streamBESS, dt, 0, false, 0x10b981);
+        updateStream(streamGrid, dt, 0.72, gridActive, 0xd97706);
+
+        if (needRedraw) {
+          cachedLabelMin = minInt;
+          cachedLabelScen = activeScen;
+
+          const bessStatus = (frame.soc <= 20.05 && gridActive) ? "BLOCCO 20%" : frame.pBatt < -0.05 ? `${fmtIt(frame.pBatt, 1)} kW` : frame.pBatt > 0.05 ? `+${fmtIt(frame.pBatt, 1)} kW` : "100% PIENA";
+          drawPillSprite(bessLabel, "BESS LFP", bessStatus, `${fmtIt(frame.soc, 1)}%`, frame.soc, isLow ? "#dc2626" : "#059669");
+          drawPillSprite(gridLabel, "RETE 22 kW", gridActive ? "ATTIVA" : "STANDBY", `${fmtIt(frame.pRete, 2)} kW`, (frame.pRete / 22) * 100, gridActive ? "#d97706" : "#64748b");
+
+          document.getElementById("hud-pv").textContent = `${fmtIt(frame.pPv, 2)} kW`;
+          document.getElementById("hud-load").textContent = `${fmtIt(frame.pLoad, 2)} kW`;
+          const hudSoc = document.getElementById("hud-soc");
+          hudSoc.textContent = `${fmtIt(frame.soc, 1)}%`;
+          hudSoc.className = isLow ? "is-red" : "is-green";
+          const hudGrid = document.getElementById("hud-grid");
+          hudGrid.textContent = `${fmtIt(frame.pRete, 2)} kW`;
+          hudGrid.className = gridActive ? "is-amber" : "is-green";
+          const hudSurplus = document.getElementById("hud-surplus");
+          hudSurplus.textContent = `${fmtIt(frame.pSprecata, 2)} kW`;
+          hudSurplus.className = frame.pSprecata > 0.05 ? "is-sky" : "";
+
+          document.getElementById("active-count").textContent = `${activeCharging} / 2 slot attivi`;
+          document.getElementById("soc-val").textContent = `${fmtIt(frame.soc, 1)}%`;
+          const socFill = document.getElementById("soc-fill");
+          socFill.style.width = `${Math.max(0, Math.min(100, frame.soc)).toFixed(1)}%`;
+          socFill.classList.toggle("is-low", isLow);
+          document.getElementById("bess-kwh-now").textContent = `${fmtIt(frame.eBatt, 1)} / 50,0 kWh`;
+
+          const bessMode = document.getElementById("bess-mode");
+          if (frame.soc <= 20.05 && gridActive) { bessMode.className = "pill st-4"; bessMode.textContent = "Blocco 20% · Rete attiva"; }
+          else if (frame.pBatt < -0.05) { bessMode.className = "pill st-1"; bessMode.textContent = "Scarica a supporto EV"; }
+          else if (frame.pBatt > 0.05) { bessMode.className = "pill st-2"; bessMode.textContent = "Ricarica da surplus PV"; }
+          else if (frame.soc >= 99.9) { bessMode.className = "pill st-3"; bessMode.textContent = "Piena carica 100%"; }
+          else { bessMode.className = "pill st-0"; bessMode.textContent = "Standby"; }
+
+          document.getElementById("p-pv").textContent = `${fmtIt(frame.pPv, 2)} kW`;
+          document.getElementById("bar-pv").style.width = `${Math.min(100, (frame.pPv / 10) * 100).toFixed(1)}%`;
+          document.getElementById("p-load").textContent = `${fmtIt(frame.pLoad, 2)} kW`;
+          document.getElementById("bar-load").style.width = `${Math.min(100, (frame.pLoad / 22) * 100).toFixed(1)}%`;
+          document.getElementById("p-batt").textContent = `${frame.pBatt > 0.05 ? "+" : ""}${fmtIt(frame.pBatt, 2)} kW`;
+          document.getElementById("batt-dir-tag").textContent = frame.pBatt < -0.05 ? "scarica" : frame.pBatt > 0.05 ? "carica PV" : "idle";
+          document.getElementById("bar-batt").style.width = `${Math.min(100, (Math.abs(frame.pBatt) / 15) * 100).toFixed(1)}%`;
+
+          const pGridEl = document.getElementById("p-grid");
+          pGridEl.textContent = `${fmtIt(frame.pRete, 2)} kW`;
+          pGridEl.style.color = gridActive ? "#d97706" : "#0f172a";
+          document.getElementById("grid-status-tag").textContent = gridActive ? "SUBENTRO" : "standby";
+          document.getElementById("bar-grid").style.width = `${Math.min(100, (frame.pRete / 22) * 100).toFixed(1)}%`;
+
+          momentsBar.querySelectorAll(".moment-chip").forEach((chip) => {
+            chip.classList.toggle("active", Math.abs(Number(chip.dataset.min) - currentMin) <= 3);
+          });
+        }
+      }
+
+      /* ==================== 5. 60FPS RENDER LOOP ==================== */
+      function resize3D() {
+        const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+        camera.aspect = w / Math.max(1, h);
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      resize3D();
+      window.addEventListener("resize", resize3D);
+
+      function animate(ts) {
+        requestAnimationFrame(animate);
+        const dt = lastRenderTs ? Math.min(0.06, (ts - lastRenderTs) / 1000) : 0.016;
+        lastRenderTs = ts;
+        if (isPlaying) {
+          currentMin += dt * (12 * playSpeed);
+          if (currentMin >= 1200) { currentMin = 1200; stopPlayback(); }
+        }
+        updateCamera(dt);
+        updateSimulation(dt, ts * 0.001);
+        renderer.render(scene, camera);
+      }
+
+      /* ==================== 6. CONTROLS ==================== */
+      function stopPlayback() {
+        isPlaying = false;
+        playLabel.textContent = "Riproduci";
+        playIcon.innerHTML = `<polygon points="6 4 20 12 6 20 6 4"/>`;
+      }
+      function startPlayback(fromMin = null) {
+        if (fromMin !== null) currentMin = fromMin;
+        else if (currentMin >= 1190) currentMin = 460;
+        isPlaying = true;
+        playLabel.textContent = "Pausa";
+        playIcon.innerHTML = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+      }
+
+      playBtn.addEventListener("click", () => (isPlaying ? stopPlayback() : startPlayback()));
+      document.getElementById("restart-btn").addEventListener("click", () => startPlayback(460));
+      document.getElementById("quick-play-top").addEventListener("click", () => startPlayback(460));
+      document.querySelectorAll(".speed-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          playSpeed = Number(b.dataset.speed);
+          document.querySelectorAll(".speed-btn").forEach((x) => x.classList.toggle("active", x === b));
+        });
+      });
+      timeSlider.addEventListener("input", () => { stopPlayback(); currentMin = Number(timeSlider.value); });
+
+      function updateMatlabChart() {
+        const cfg = SCENARIOS[activeScen];
+        document.getElementById("matlab-scen-label").textContent = cfg.short;
+        document.getElementById("matlab-chart-img").src = activeChart === "stati" ? cfg.statiImg : cfg.potenzeImg;
+        document.getElementById("matlab-chart-caption").textContent = activeChart === "stati" ? cfg.statiCap : cfg.potenzeCap;
+      }
+
+      function selectScenario(num) {
+        stopPlayback();
+        activeScen = Number(num);
+        cachedLabelScen = -1;
+        const cfg = SCENARIOS[activeScen];
+        document.querySelectorAll(".scen-btn").forEach((b) => {
+          const act = Number(b.dataset.scen) === activeScen;
+          b.classList.toggle("active", act);
+          b.setAttribute("aria-selected", String(act));
+        });
+        document.getElementById("hud-scen-subtitle").textContent = cfg.sub;
+        document.getElementById("scen-title").innerHTML = cfg.titleHtml;
+        document.getElementById("scen-desc").textContent = cfg.desc;
+        document.getElementById("pv-peak-tag").textContent = `${cfg.pPicco} kWp`;
+
+        const setKpi = (id, val, sub, cls) => {
+          const el = document.getElementById(id);
+          el.textContent = val; el.className = `kpi-val tabular ${cls || ""}`;
+          document.getElementById(`${id}-sub`).textContent = sub;
+        };
+        setKpi("kpi-grid", cfg.kpi.grid, cfg.kpi.gridSub, cfg.kpi.gridClass);
+        setKpi("kpi-auto", cfg.kpi.auto, cfg.kpi.autoSub, cfg.kpi.autoClass);
+        setKpi("kpi-soc", cfg.kpi.soc, cfg.kpi.socSub, cfg.kpi.socClass);
+        setKpi("kpi-wait", cfg.kpi.wait, cfg.kpi.waitSub, "");
+        setKpi("kpi-cost", cfg.kpi.cost, cfg.kpi.costSub, cfg.kpi.costClass);
+        setKpi("kpi-co2", cfg.kpi.co2, cfg.kpi.co2Sub, "green");
+
+        momentsBar.innerHTML = `<span class="moments-lbl">Momenti chiave:</span>`;
+        cfg.moments.forEach((m) => {
+          const btn = document.createElement("button");
+          btn.type = "button"; btn.className = "moment-chip tabular"; btn.dataset.min = String(m.min); btn.textContent = m.label;
+          btn.addEventListener("click", () => { stopPlayback(); currentMin = m.min; });
+          momentsBar.appendChild(btn);
+        });
+        currentMin = cfg.defaultMin;
+        updateMatlabChart();
+      }
+
+      document.querySelectorAll(".scen-btn").forEach((b) => b.addEventListener("click", () => selectScenario(b.dataset.scen)));
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          activeChart = b.dataset.chart;
+          document.querySelectorAll(".tab-btn").forEach((x) => {
+            const a = x.dataset.chart === activeChart;
+            x.classList.toggle("active", a); x.setAttribute("aria-selected", String(a));
+          });
+          updateMatlabChart();
+        });
+      });
+
+      const lightbox = document.getElementById("lightbox");
+      const openLb = (src, cap) => { document.getElementById("lightbox-img").src = src; document.getElementById("lightbox-caption").textContent = cap; lightbox.classList.add("open"); document.body.style.overflow = "hidden"; };
+      const closeLb = () => { lightbox.classList.remove("open"); document.body.style.overflow = ""; };
+      const openMatlabLb = () => openLb(document.getElementById("matlab-chart-img").getAttribute("src"), document.getElementById("matlab-chart-caption").textContent);
+      document.getElementById("matlab-chart-frame").addEventListener("click", openMatlabLb);
+      document.getElementById("zoom-chart-btn").addEventListener("click", openMatlabLb);
+      document.querySelectorAll("[data-lightbox-src]").forEach((el) => el.addEventListener("click", () => openLb(el.dataset.lightboxSrc, el.dataset.lightboxCaption)));
+      document.getElementById("lightbox-close").addEventListener("click", closeLb);
+      lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLb(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLb(); });
+
+      selectScenario(1);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
